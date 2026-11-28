@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1280, user-scalable=no">
+    <title>JinjaFx - Jinja2 Templating Tool</title>
+    <link rel="shortcut icon" href="/874f2915/jinjafx.png">
+    <link rel="stylesheet" href="/06395d93/libs/bootstrap/5.3.9/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/22f18b4d/libs/codemirror/5.65.21/codemirror.min.css">
+    <link rel="stylesheet" href="/f0d8e1f3/libs/codemirror/5.65.21/addon/dialog/dialog.min.css">
+    <link rel="stylesheet" href="/cb08aa38/libs/codemirror/5.65.21/addon/display/fullscreen.min.css">
+    <link rel="stylesheet" href="/6c92093b/libs/codemirror/5.65.21/addon/fold/foldgutter.min.css">
+    <link rel="stylesheet" href="/758fd80b/css/jinjafx.css">
+    <link rel="stylesheet" href="/9f92e20f/css/jinjafx_cm6.css">
+  </head>
+  <body class="d-none">
+    <div id="main" class="container-fluid p-0">
+      <div id="header" class="d-flex align-items-center p-3">
+        <div>
+          <a href="/" tabindex="-1">
+            <svg width="48" height="48" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+              <rect x="32" y="32" width="250" height="250" fill="#0057b8" stroke="#001f3f" />
+              <rect x="304" y="162" width="120" height="120" fill="#0057b8" stroke="#001f3f" />
+              <rect x="142" y="304" width="140" height="140" fill="#0057b8" stroke="#001f3f" />
+              <rect x="304" y="304" width="177" height="177" fill="#0057b8" stroke="#001f3f" />
+            </svg>
+          </a>
+        </div>
+        <div>
+          <h5 class="m-0 ms-2 expanded-text"><a class="text-decoration-none text-reset" href="/" tabindex="-1">
+            <span class="fw-bold">JinjaFx</span><br />
+            <span class="small text-black ms-2">Jinja2&nbsp;Templating&nbsp;Tool</span>
+          </a></h5>
+        </div>
+        <div id="buttons" class="btn-toolbar ms-auto d-flex align-items-center d-none" role="group">
+          <div class="btn-group me-2">
+            <div class="btn-group">
+              <button id="select_ds" type="button" class="btn btn-warning text-black text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" title="Select DataSet">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 17 12 22 22 17" />
+                  <polyline points="2 12 12 17 22 12" />
+                </svg>&nbsp;<span id="selected_ds">Default</span>
+              </button>
+              <div id="datasets" class="dropdown-menu"></div>
+            </div>
+            <button id="delete_ds" type="button" class="btn btn-warning text-black btn-warn-opaque" title="Delete DataSet" disabled>-</button>
+            <button id="add_ds" type="button" class="btn btn-warning text-black btn-warn-opaque" title="Add DataSet">+</button>
+          </div>
+
+          <span class="expanded-text2">
+            <button id="encrypt" type="button" class="btn btn-secondary text-white d-none" title="Encrypt String with Ansible Vault">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </button>
+  
+            <div id="lbuttons" class="btn-group d-none">
+              <button id="get" type="button" class="btn btn-secondary text-white" title="Get Link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg><span class="expanded-text">&nbsp;Get Link</span>
+              </button>
+              <button id="update" type="button" class="btn btn-secondary text-white btn-curved d-none" title="Update Link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg><span class="expanded-text">&nbsp;Update</span>
+              </button>
+              <div class="btn-group">
+                <button id="mdd" type="button" class="btn btn-secondary text-white dropdown-toggle caret-off" data-bs-toggle="dropdown" disabled>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 12 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="5" r="1"></circle>
+                    <circle cx="6" cy="12" r="1"></circle>
+                    <circle cx="6" cy="19" r="1"></circle>
+                  </svg>
+                </button>
+                <div id="menu_items" class="dropdown-menu">
+                  <button id="get2" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>&nbsp;Get New Link
+                  </button>
+                  <button id="protect" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                    </svg>&nbsp;<span id="protect_text">Protect Link</span>
+                  </button>
+                  <button id="delete" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>&nbsp;<span id="delete_text">Delete Link</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+  
+            <input type="file" id="import_file" accept=".txt,.dt,.text" class="d-none">
+            <button id="import" type="button" class="btn btn-secondary text-white" title="Import DataTemplate">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </button>
+            <button id="export" type="button" class="btn btn-secondary text-white me-2" title="Export DataTemplate">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg><span class="expanded-text">&nbsp;Export</span>
+            </button>
+          </span>
+
+          <button id="generate" type="button" class="btn btn-primary text-white" title="Generate">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8" />
+              <line x1="4" y1="20" x2="21" y2="3" />
+              <polyline points="21 16 21 21 16 21" />
+              <line x1="15" y1="15" x2="21" y2="21" />
+              <line x1="4" y1="4" x2="9" y2="9" />
+            </svg><span class="expanded-text">&nbsp;Generate</span>
+          </button>
+        </div>
+      </div>
+      <div id="content" class="ps-3 pe-3">
+        <div id="top" class="d-flex">
+          <div id="cdata" class="view">
+            <div class="badge labels lb-data overflow-hidden">D<br />A<br />T<br />A<br />.<br />C<br />S<br />V<br /></div>
+            <div class="overflow-auto border position-relative">
+              <div id="data" class="h-100"></div>
+              <div id="csv"></div>
+            </div>
+          </div>
+          <div id="cvars">
+            <div id="xgvars" class="view d-none">
+              <div class="badge labels lb-gvars overflow-hidden">G<br />L<br />O<br />B<br />A<br />L<br />.<br />Y<br />M<br />L<br /></div>
+              <div class="overflow-auto border position-relative">
+                <div id="t_gvars" class="h-100"></div>
+              </div>
+            </div>
+            <div id="xlvars" class="view">
+              <div class="badge labels lb-vars overflow-hidden">V<br />A<br />R<br />S<br />.<br />Y<br />M<br />L<br /></div>
+              <div class="overflow-auto border position-relative">
+                <div id="vars" class="h-100"></div>
+                <span id="ansible-vault" class="topright d-none">
+                  <div class="input-group mw-250">
+                    <span class="input-group-text" title="Ansible Vault Password">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      </svg>
+                    </span>
+                    <input id="vault-password" type="password" class="form-control" placeholder="Vault Password">
+                  </div>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="ctemplate" class="view">
+          <div class="badge labels lb-template overflow-hidden">T<br />E<br />M<br />P<br />L<br />A<br />T<br />E<br />.<br />J<br />2<br /></div>
+          <div class="overflow-auto border position-relative">
+            <div id="template" class="h-100"></div>
+            <span id="stemplates" class="topright">
+              <div class="btn-group">
+                <div class="btn-group">
+                  <button id="select_t" type="button" class="btn btn-warning btn-sm text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" title="Select Template" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="14" width="7" height="7"></rect>
+                      <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>&nbsp;<span id="selected_t">Default</span>
+                  </button>
+                  <div id="templates" class="dropdown-menu"></div>
+                </div>
+                <button id="delete_t" type="button" class="btn btn-warning btn-sm btn-warn-opaque" title="Delete Template" disabled>-</button>
+                <button id="add_t" type="button" class="btn btn-warning btn-sm btn-warn-opaque" title="Add Template">+</button>
+              </div>
+              <span id="fullscreen_t" title="Toggle Fullscreen">
+                <svg id="max" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+                <svg id="min" class="d-none" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+                </svg>
+              </span>
+            </span>
+            <span id="template_info" class="info">
+              <div class="info-inner">
+                <h3>Outputs</h3><hr>
+                <p>JinjaFx can create different outputs from the same template using the following syntax:</p>
+<pre class="code-block">&lt;output "Output 1"&gt;
+...
+&lt;/output&gt;
+
+&lt;output "Output 2"&gt;
+...
+&lt;/output&gt;</pre>
+                <p>By default an output is rendered as text, but you can also tell JinjaFx to render it as HTML or Markdown, e.g:</p>
+<pre class="code-block">&lt;output<span class="cm-jfx-tag">:html</span> "Output 1"&gt;
+...
+&lt;/output&gt;
+
+&lt;output<span class="cm-jfx-tag">:markdown</span> "Output 2"&gt;
+...
+&lt;/output&gt;</pre>
+                <p>JinjaFx supports nested templates - if you click on the "+" at the top right of the "template.j2" pane then you can create multiple templates and import them into the "Default" template via the following syntax:</p>
+<pre class="code-block">{% include "&lt;template&gt;" %}</pre>
+                <br /><h3>Dynamic CSV</h3><hr>
+                <p>Within the "data.csv" pane you can specify regular CSV where each row will be treated as a data set using the header row for variable names. However, it also supports something which I call Dynamic CSV where you can use regular expression based static character classes or static groups as values within the data rows using <span class="cm-jfx-tag">(value1|value2|value3)</span> or <span class="cm-jfx-tag">[a-f]</span>. These will then be expanded into multiple rows, e.g:</p>
+<pre class="code-block">DEVICE, TYPE
+us<span class="cm-jfx-tag">(ma|n[yh]|tx)</span>-pe-1<span class="cm-jfx-tag">[ab]</span>, pe</pre>
+                <p>The above would be expanded to the following, which JinjaFx would then loop through like normal rows (be careful as you can easily create huge data sets) - if you do wish to use literal brackets then they would need to be escaped (e.g. "\[" or "\(").</p>
+<pre class="code-block">DEVICE, TYPE
+usma-pe-1a, pe
+usma-pe-1b, pe
+ustx-pe-1a, pe
+ustx-pe-1b, pe
+usny-pe-1a, pe
+usny-pe-1b, pe
+usnh-pe-1a, pe
+usnh-pe-1b, pe</pre>
+                <p>We also support the ability to expand rows based on numerical counters using the <span class="cm-jfx-tag">{ start[-end]:step }</span> syntax, e.g:</p>
+<pre class="code-block">INTERFACE
+et-0/0/<span class="cm-jfx-tag">{0-9:1}</span></pre>
+                <p>The above syntax would convert one row into ten rows using the values 0 to 9. If the <span class="cm-jfx-tag">end</span> value is omitted then it is a passive counter and will only increment if something else is expanding the rows.</p>
+                <br /><h3>Inputs</h3><hr>
+                <p>Normally data is provided to JinjaFx via CSV or YAML/JSON using the above panes, but JinjaFx can also prompt the user for input using the "jinjafx_input" variable in "vars.yml", e.g:</p>
+<pre class="code-block">jinjafx_input:
+  prompt:
+    name:
+      text: "Name"
+      required: True
+    age:
+      text: "Age"
+      required: True
+      pattern: "[1-9]+[0-9]*"</pre>
+                <p>These inputs can then be used in your template using the following Jinja2 syntax:</p>
+<pre class="code-block">{{ jinjafx_input['name'] }} is {{ jinjafx_input['age'] }} years old</pre>
+                <p>For more advanced syntax that allows you to specify the format of the input dialog please see <a href="https://github.com/cmason3/jinjafx_server#jinjafx-input" target="_blank">README.md</a> on GitHub.</p>
+              </div>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div id="footer" class="d-flex align-items-center p-3">
+        <div>
+          <h5 id="status"></h5>
+        </div>
+        <div class="ms-auto text-end">
+          <span class="fs-85">JinjaFx v{{ jinjafx.version }}<br /><a href="https://github.com/cmason3/jinjafx" tabindex="-1" rel="noopener" target="_blank">https://github.com/cmason3/jinjafx</a></span>
+        </div>
+      </div>
+    </div>
+    <div id="overlay"></div>
+    <input id="get_link" type="hidden" value="{{ get_link }}">
+    <div id="jinjafx_input" class="modal fade" role="dialog">
+      <div id="input_modal" class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form id="input_form" role="form">
+            <div id="jinjafx_input_form" class="form-group modal-body">
+            </div>
+            <div class="modal-footer">
+              <button id="ml-input-reset" type="button" class="btn btn-danger">Reset</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button id="ml-input-ok" type="submit" class="btn btn-primary">Generate</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div id="vault_encrypt" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Ansible Vault</h4>
+          </div>
+          <div class="form-group modal-body">
+            <div class="row">
+              <label for="vault_string" class="col-sm-12 col-form-label">String to Encrypt</label>
+              <div class="col-sm-12">
+                <input type="text" class="form-control" id="vault_string">
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-6">
+                <label for="password_vault1" class="col-form-label">Vault Password</label>
+                <input type="password" class="form-control" id="password_vault1">
+              </div>
+              <div class="col-6">
+                <label for="password_vault2" class="col-form-label" disabled>Verify Password</label>
+                <input type="password" class="form-control" id="password_vault2" disabled>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="ml-vault-encrypt-ok" type="button" class="btn btn-primary">Encrypt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="vault_output" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Ansible Vault</h4>
+          </div>
+          <div class="form-group row modal-body">
+            <textarea class="form-control" id="vault_text" rows="10" readonly></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="protect_dt" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Protect DataTemplate</h4>
+          </div>
+          <div class="form-group modal-body">
+            <div class="row">
+              <div class="col-6">
+                <label for="password_open1" class="col-form-label">Password to Open/Encrypt</label>
+                <input type="password" class="form-control" id="password_open1">
+              </div>
+              <div class="col-6">
+                <label for="password_open2" class="col-form-label" disabled>Verify Password</label>
+                <input type="password" class="form-control" id="password_open2" disabled>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-6">
+                <label for="password_modify1" class="col-form-label">Password to Modify</label>
+                <input type="password" class="form-control" id="password_modify1">
+              </div>
+              <div class="col-6">
+                <label for="password_modify2" class="col-form-label" disabled>Verify Password</label>
+                <input type="password" class="form-control" id="password_modify2" disabled>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <div class="form-check form-switch me-auto">
+              <input class="form-check-input" type="checkbox" role="switch" id="encrypt_dt" disabled>
+              <label class="form-check-label" for="encrypt_dt" title="Encrypt DataTemplate with Vaulty">Encrypt DataTemplate</label>
+            </div>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="ml-protect-dt-ok" type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="protect_input" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Protected DataTemplate</h4>
+          </div>
+          <div class="form-group row modal-body">
+            <label id="lb_protect" for="in_protect" class="col-sm-12 col-form-label">DataTemplate Password</label>
+            <div class="col-sm-12">
+              <input type="password" class="form-control" id="in_protect">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <div class="form-check form-switch me-auto">
+              <input class="form-check-input" type="checkbox" role="switch" id="cache_password" disabled>
+              <label class="form-check-label" for="cache_password" title="Cache Password">Cache Password</label>
+            </div>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="ml-protect-ok" type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="dataset_input" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Add DataSet</h4>
+          </div>
+          <div class="form-group row modal-body">
+            <label for="ds_name" class="col-sm-12 col-form-label">DataSet Name</label>
+            <div class="col-sm-12">
+              <input class="form-control" id="ds_name">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="ml-dataset-ok" type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="template_input" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Add Template</h4>
+          </div>
+          <div class="form-group row modal-body">
+            <label for="t_name" class="col-sm-12 col-form-label">Template Name</label>
+            <div class="col-sm-12">
+              <input class="form-control" id="t_name">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="ml-template-ok" type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="/ac3341f7/libs/split.js/1.6.5a/split.js"></script>
+    <script src="/ba6170d4/libs/bootstrap/5.3.9/js/bootstrap.bundle.min.js"></script>
+    <script src="/767e9e5a/libs/pako/2.2.0/pako_deflate.min.js"></script>
+    <script src="/0de3dec9/libs/js-yaml/4.1.1/js-yaml.min.js"></script>
+    <script src="/0198dd0b/libs/dayjs/1.11.23/dayjs.min.js"></script>
+    <script src="/c149e941/libs/dayjs/1.11.23/plugin/relativeTime.min.js"></script>
+    <script src="/656f7da3/js/cm6.bundle.min.js"></script>
+    <script>
+      (() => {
+        var tid = 0;
+        var sobj = undefined;
+
+        function quote(str) {
+          str = str.replace(/&/g, "&amp;");
+          str = str.replace(/>/g, "&gt;");
+          str = str.replace(/</g, "&lt;");
+          str = str.replace(/"/g, "&quot;");
+          str = str.replace(/'/g, "&apos;");
+          return str;
+        }
+
+        function set_status(color, title, message, delay, mline) {
+          clearTimeout(tid);
+          if (typeof delay !== 'undefined') {
+            tid = setTimeout(function() { sobj.innerHTML = "" }, delay);
+          
+          } else {
+            tid = setTimeout(function() { sobj.innerHTML = "" }, 5000);
+          }
+          sobj.style.color = color;
+          if (typeof mline !== 'undefined') {
+            sobj.innerHTML = "<strong>" + quote(title) + "</strong><br /><span class=\"small\">" + quote(message) + "</span>";
+          
+          } else {
+            sobj.innerHTML = "<strong>" + quote(title) + "</strong> " + quote(message);
+          }
+        }
+
+        window.addEventListener('load', () => {
+          Split(['#top', '#ctemplate'], {
+            direction: 'vertical',
+            sizes: [40, 60],
+            snapOffset: 0,
+            minSize: 100
+          });
+
+          Split(['#cdata', '#cvars'], {
+            direction: 'horizontal',
+            sizes: [50, 50],
+            snapOffset: 0,
+            minSize: 200
+          });
+
+          /*
+          Split(['#xgvars', '#xlvars'], {
+            direction: 'vertical',
+            sizes: [50, 50],
+            snapOffset: 0,
+            minSize: 25 
+          });
+          */
+
+          let data = cm6.createDataView(document.getElementById('data'));
+          let gvars = cm6.createVarsView(document.getElementById('t_gvars'));
+          let vars = cm6.createVarsView(document.getElementById('vars'));
+          let template = cm6.createTemplateView(document.getElementById('template'));
+
+          sobj = document.getElementById('status');
+
+          setTimeout(() => {
+            document.body.classList.remove('d-none');
+            document.getElementById('ansible-vault').classList.remove('d-none');
+            document.getElementById('lbuttons').classList.remove('d-none');
+            document.getElementById('buttons').classList.remove('d-none');
+            template.focus();
+            set_status('green', 'Revision 1', 'Updated a long time ago', 30000, true);
+          }, 250);
+        });
+      })();
+    </script>
+  </body>
+</html>
