@@ -1322,6 +1322,17 @@ function getStatusText(code) {
     document.getElementById('stemplates').style.visibility = 'visible';
   }
 
+  function ondrag_vsplit() {
+    remove_info();
+    if (global_visible && (xsplit != null)) {
+      xsplit.setSizes([50, 50]);
+    }
+  }
+
+  function ondrag_hsplit() {
+    remove_info();
+  }
+
   function set_wait() {
     cmData.setOption('readOnly', 'nocursor');
     cmgVars.setOption('readOnly', 'nocursor');
@@ -2421,7 +2432,7 @@ function getStatusText(code) {
         sizes: [40, 60],
         snapOffset: 0,
         minSize: 100,
-        onDragStart: remove_info
+        onDragStart: ondrag_vsplit
       });
 
       hsplit = Split(["#cdata", "#cvars"], {
@@ -2429,7 +2440,7 @@ function getStatusText(code) {
         sizes: [50, 50],
         snapOffset: 0,
         minSize: 200,
-        onDragStart: remove_info
+        onDragStart: ondrag_hsplit
       });
 
       CodeMirror.defineMode("data", cmDataMode);
