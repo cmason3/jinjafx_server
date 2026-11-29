@@ -2431,7 +2431,7 @@ function getStatusText(code) {
         direction: "vertical",
         sizes: [40, 60],
         snapOffset: 0,
-        minSize: 100,
+        minSize: 150,
         onDragStart: ondrag_vsplit
       });
 
