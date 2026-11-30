@@ -279,10 +279,8 @@ class JinjaFxRequest(BaseHTTPRequestHandler):
                   spos = (lc - n) + 1
 
                   if (spos != len(logring)):
-                    for i in range(spos, len(logring)):
-                      data = base64.b64encode(logring[i][1].encode('utf-8')).decode('utf-8')
-                      self.wfile.write(f'event: log\nid: {stime}/{logring[i][0]}\ndata: {data}\n\n'.encode('utf-8'))
-
+                    data = base64.b64encode('\n'.join(map(lambda x: x[1], logring[spos:])).encode('utf-8')).decode('utf-8')
+                    self.wfile.write(f'event: log\nid: {stime}/{logring[-1][0]}\ndata: {data}\n\n'.encode('utf-8'))
                     lc = logring[-1][0]
 
                   else:
