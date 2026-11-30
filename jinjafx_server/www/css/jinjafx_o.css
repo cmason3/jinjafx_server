@@ -20,9 +20,6 @@ textarea.joutput {
 iframe.joutput {
   padding: 0px;
 }
-#pills {
-  min-width: 200px;
-}
 #print_pre {
   white-space: pre-wrap;
   word-wrap: break-word;
@@ -34,7 +31,7 @@ iframe.joutput {
 }
 .outputs {
   display: grid;
-  grid-template-columns: auto max-content;
+  grid-template-columns: auto minmax(250px, max-content);
 }
 .ocontainer {
   height: 100%;

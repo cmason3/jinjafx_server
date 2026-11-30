@@ -287,12 +287,6 @@
 
                 document.title = 'Outputs' + ((dataset != 'Default') ? ' (' + dataset + ')' : '');
 
-                if (oc > 1) {
-                  document.getElementById('pills').classList.remove('d-none');
-                }
-
-                document.getElementById('main').classList.remove('d-none');
-
                 function toggle_docx() {
                   var e = document.getElementsByClassName('nav-link active');
                   for (var i = 0; i < e.length; i++) {
@@ -312,6 +306,12 @@
                 }
 
                 toggle_docx();
+
+                document.getElementById('main').classList.remove('d-none');
+
+                if (oc > 1) {
+                  document.getElementById('pills').classList.remove('d-none');
+                }
 
                 if (stderr != null) {
                   var html = '<ul class="mb-0">'
