@@ -29,9 +29,13 @@ iframe.joutput {
 .wait, .wait * {
   cursor: wait !important;
 }
+#pills {
+  scrollbar-gutter: stable;
+  min-width: 200px;
+}
 .outputs {
   display: grid;
-  grid-template-columns: auto minmax(250px, max-content);
+  grid-template-columns: auto max-content;
 }
 .ocontainer {
   height: 100%;
