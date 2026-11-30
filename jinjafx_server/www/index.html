@@ -171,10 +171,10 @@
           <div class="badge labels lb-template overflow-hidden">T<br />E<br />M<br />P<br />L<br />A<br />T<br />E<br />.<br />J<br />2<br /></div>
           <div class="position-relative overflow-hidden">
             <textarea id="template"></textarea>
-            <span id="stemplates" class="topright">
+            <span id="stemplates" class="dropdown topright">
               <div class="btn-group">
                 <div class="btn-group">
-                  <button id="select_t" type="button" class="btn btn-warning btn-sm text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" title="Select Template" disabled>
+                  <button id="select_t" type="button" class="btn btn-warning btn-sm text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" data-container="body" title="Select Template" disabled>
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="7" height="7"></rect>
                       <rect x="14" y="3" width="7" height="7"></rect>
@@ -182,7 +182,7 @@
                       <rect x="3" y="14" width="7" height="7"></rect>
                     </svg>&nbsp;<span id="selected_t">Default</span>
                   </button>
-                  <div id="templates" class="dropdown-menu"></div>
+                  <div id="templates" class="dropdown-menu templates-menu position-fixed"></div>
                 </div>
                 <button id="delete_t" type="button" class="btn btn-warning btn-sm btn-warn-opaque" title="Delete Template" disabled>-</button>
                 <button id="add_t" type="button" class="btn btn-warning btn-sm btn-warn-opaque" title="Add Template">+</button>

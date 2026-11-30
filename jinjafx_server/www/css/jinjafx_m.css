@@ -75,6 +75,11 @@ textarea {
   grid-template-columns: 20px auto;
   height: 100%;
 }
+.templates-menu {
+  overflow: hidden;
+  overflow-y: auto;
+  max-height: 300px;
+}
 .gutter {
   background-color: #eee;
   background-repeat: no-repeat;
