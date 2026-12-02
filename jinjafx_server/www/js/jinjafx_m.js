@@ -161,6 +161,7 @@ function getStatusText(code) {
   var dt_mpassword = null;
   var dt_epassword = null;
   var delete_pending = false;
+  var rename_pending = '';
   var input_form = null;
   var input_script = null;
   var r_input_form = null;
@@ -692,8 +693,16 @@ function getStatusText(code) {
     if (method == "delete") {
       if (confirm("Are You Sure?") === true) {
         set_wait();
-        update_link(dt_id, true);
+        update_link(dt_id, true, '');
       }
+      return false;
+    }
+
+    if (method == "rename") {
+      document.getElementById('link_name').value = dt_id;
+      new bootstrap.Modal(document.getElementById('rename_dt'), {
+        keyboard: false
+      }).show();
       return false;
     }
 
@@ -990,10 +999,10 @@ function getStatusText(code) {
               document.getElementById('vault-password').value = '';
               localStorage.removeItem('vault_' + dt_id);
             }
-            update_link(dt_id, false);
+            update_link(dt_id, false, '');
           }
           else {
-            update_link(null, false);
+            update_link(null, false, '');
           }
         }
       }
@@ -1025,7 +1034,7 @@ function getStatusText(code) {
     }
   }
 
-  function update_link(v_dt_id, dflag) {
+  function update_link(v_dt_id, dflag, newlink) {
     var xHR = new XMLHttpRequest();
 
     if (v_dt_id !== null) {
@@ -1034,6 +1043,9 @@ function getStatusText(code) {
           dt_password = null;
         }
         xHR.open("POST", "/delete_link?id=" + v_dt_id, true);
+      }
+      else if (newlink.length > 0) {
+        xHR.open("POST", "/rename_link?id=" + v_dt_id + '&new_id=' + newlink, true);
       }
       else {
         xHR.open("POST", "/get_link?id=" + v_dt_id, true);
@@ -1061,7 +1073,18 @@ function getStatusText(code) {
     xHR.onload = function() {
       if (this.status === 200) {
         if (v_dt_id !== null) {
-          if (!dflag) {
+          if (newlink.length > 0) {
+            window.removeEventListener('beforeunload', onBeforeUnload);
+            if (document.getElementById('vault-password').value.trim() != '') {
+              localStorage.removeItem('vault_' + v_dt_id);
+              localStorage.setItem('vault_' + this.responseText.trim(), document.getElementById('vault-password').value);
+            }
+            else {
+              localStorage.removeItem('vault_' + this.responseText.trim());
+            }
+            window.location.href = '/dt/' + this.responseText.trim();
+          }
+          else if (!dflag) {
             revision += 1;
             if (dt_protected) {
               if (document.getElementById('cache_password').checked) {
@@ -1092,6 +1115,7 @@ function getStatusText(code) {
           else {
             apply_dt(true);
             delete_pending = false;
+            rename_pending = '';
             document.title = 'JinjaFx [unsaved]';
             localStorage.removeItem('modify_' + dt_id);
             localStorage.removeItem('dataset_' + dt_id);
@@ -1118,6 +1142,7 @@ function getStatusText(code) {
       else if (this.status == 401) {
         protect_action = 2;
         delete_pending = dflag;
+        rename_pending = newlink;
         update_protect_modal(this.getResponseHeader('X-Dt-Authentication'));
         new bootstrap.Modal(document.getElementById('protect_input'), {
           keyboard: false
@@ -1132,6 +1157,7 @@ function getStatusText(code) {
         set_status("darkred", "HTTP ERROR " + this.status, sT);
       }
       delete_pending = false;
+      rename_pending = '';
       clear_wait();
     };
 
@@ -1781,6 +1807,7 @@ function getStatusText(code) {
       document.getElementById('get2').onclick = function() { _jinjafx('get_link'); };
       document.getElementById('update').onclick = function() { _jinjafx('update_link'); };
       document.getElementById('protect').onclick = function() { _jinjafx('protect'); };
+      document.getElementById('rename').onclick = function() { _jinjafx('rename'); };
       document.getElementById('delete').onclick = function() { _jinjafx('delete'); };
 
       document.getElementById('fullscreen_t').onclick = function() {
@@ -1911,6 +1938,33 @@ function getStatusText(code) {
           focusable[0].focus();
         }
       });
+
+      document.getElementById('rename_dt').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById('link_name').select();
+      });
+
+      document.getElementById('link_name').onkeyup = function(e) {
+        if (e.which == 13) {
+          document.getElementById('ml-link-ok').click();
+        }
+      };
+
+      document.getElementById('ml-link-ok').onclick = function() {
+        var newlink = document.getElementById('link_name').value;
+
+        if (newlink !== dt_id) {
+          if (newlink.match(/^[A-Za-z0-9_-]{1,24}$/)) {
+            set_wait();
+            update_link(dt_id, false, newlink);
+          } 
+          else {
+            set_status('darkred', 'ERROR', 'Invalid Link Name');
+          }
+        }
+        else {
+          set_status('#e64c00', 'OK', 'No Change Detected');
+        }
+      };
 
       document.getElementById('ml-input-reset').onclick = function(e) {
         document.getElementById('jinjafx_input_form').innerHTML = r_input_form;
@@ -2157,7 +2211,7 @@ function getStatusText(code) {
               try_to_load();
             }
             else {
-              update_link(dt_id, delete_pending);
+              update_link(dt_id, delete_pending, rename_pending);
             }
           }
           else {
