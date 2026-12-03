@@ -3,7 +3,8 @@
 ### [27.1.0] - In Development
 - Lots of internal CSS and layout changes in preparation for the transition from CodeMirror 5 to CodeMirror 6
 - Fixed an issue in `split.js` where it wouldn't size panes correctly if the parent element was hidden - https://github.com/nathancahill/split/issues/798
-- Added a "Rename Link" button to allow DataTemplates to be renamed
+- Added a "Rename Link" button to allow DataTemplates to be renamed for S3 and local storage
+- It turns out that "Delete Link" hasn't been working for a while, so that is now fixed
 - Updated copyright notices in preparation for 2027
 - Updated Pandoc to 3.14 in Dockerfile
 - Updated `bootstrap` to 5.3.9

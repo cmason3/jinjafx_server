@@ -699,10 +699,15 @@ function getStatusText(code) {
     }
 
     if (method == "rename") {
-      document.getElementById('link_name').value = dt_id;
-      new bootstrap.Modal(document.getElementById('rename_dt'), {
-        keyboard: false
-      }).show();
+      if (!dirty) {
+        document.getElementById('link_name').value = dt_id;
+        new bootstrap.Modal(document.getElementById('rename_dt'), {
+          keyboard: false
+        }).show();
+      }
+      else {
+        set_status("darkred", "ERROR", "Pending Changes - Update Required");
+      }
       return false;
     }
 
@@ -1045,7 +1050,7 @@ function getStatusText(code) {
         xHR.open("POST", "/delete_link?id=" + v_dt_id, true);
       }
       else if (newlink.length > 0) {
-        xHR.open("POST", "/rename_link?id=" + v_dt_id + '&new_id=' + newlink, true);
+        xHR.open("POST", "/rename_link?id=" + v_dt_id + '&nid=' + newlink, true);
       }
       else {
         xHR.open("POST", "/get_link?id=" + v_dt_id, true);
@@ -1077,12 +1082,12 @@ function getStatusText(code) {
             window.removeEventListener('beforeunload', onBeforeUnload);
             if (document.getElementById('vault-password').value.trim() != '') {
               localStorage.removeItem('vault_' + v_dt_id);
-              localStorage.setItem('vault_' + this.responseText.trim(), document.getElementById('vault-password').value);
+              localStorage.setItem('vault_' + newlink, document.getElementById('vault-password').value);
             }
             else {
-              localStorage.removeItem('vault_' + this.responseText.trim());
+              localStorage.removeItem('vault_' + newlink);
             }
-            window.location.href = '/dt/' + this.responseText.trim();
+            window.location.href = '/dt/' + newlink;
           }
           else if (!dflag) {
             revision += 1;
@@ -1150,7 +1155,12 @@ function getStatusText(code) {
         return false;
       }
       else if (this.status == 409) {
-        set_status("darkred", "DENIED", "Remote DataTemplate is a Later Revision");
+        if (newlink.length > 0) {
+          set_status("darkred", "ERROR", "Duplicate Link Name");
+        }
+        else {
+          set_status("darkred", "ERROR", "Remote DataTemplate is a Later Revision");
+        }
       }
       else {
         var sT = (this.statusText.length == 0) ? getStatusText(this.status) : this.statusText;

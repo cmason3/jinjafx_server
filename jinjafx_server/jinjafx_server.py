@@ -28,10 +28,11 @@ import jinjafx, os, io, signal, threading, yaml, json, base64, time, datetime, r
 import re, argparse, hashlib, traceback, glob, hmac, uuid, struct, binascii, gzip, requests, ctypes, subprocess
 import cmarkgfm, emoji, jsonschema
 
-__version__ = '27.1.0-RC3'
+__version__ = '27.1.0-RC4'
 
 llock = threading.RLock()
 rlock = threading.RLock()
+flock = threading.RLock()
 base = os.path.abspath(os.path.dirname(__file__))
 stime = str(int(time.time()))
 
@@ -757,7 +758,7 @@ class JinjaFxRequest(BaseHTTPRequestHandler):
                 else:
                   r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
   
-            elif fpath == '/get_link' or fpath == '/delete_link':
+            elif fpath == '/get_link' or fpath == '/delete_link' or fpath == '/rename_link':
               if aws_s3_url or github_url or repository:
                 if self.headers['Content-Type'] == 'application/json':
                   try:
@@ -805,356 +806,404 @@ class JinjaFxRequest(BaseHTTPRequestHandler):
   
                         return mm, mo, r
   
-                      if fpath == '/get_link':
-                        dt = json.loads(postdata.decode('utf-8'))
-
-                        dt_hash_data = {
-                          'global': dt.get('global', ''),
-                          'datasets': dt.get('datasets', {}),
-                          'data': dt.get('data', ''),
-                          'vars': dt.get('vars', ''),
-                          'template': dt.get('template', '')
-                        }
-
-                        dt_hash = hashlib.sha256(json.dumps(dt_hash_data).encode('utf-8')).hexdigest()
-                        last_updated = None
-
-                        vdt = {}
-                        dt_yml += '---\n'
-                        dt_yml += 'dt:\n'
+                      with flock:
+                        if fpath == '/get_link':
+                          dt = json.loads(postdata.decode('utf-8'))
   
-                        if 'datasets' in dt:
-                          if 'global' in dt:
-                            vdt['global'] = self.d(dt['global']).decode('utf-8') if 'global' in dt and len(dt['global'].strip()) > 0 else ''
+                          dt_hash_data = {
+                            'global': dt.get('global', ''),
+                            'datasets': dt.get('datasets', {}),
+                            'data': dt.get('data', ''),
+                            'vars': dt.get('vars', ''),
+                            'template': dt.get('template', '')
+                          }
   
-                            if vdt['global'] == '':
-                              dt_yml += '  global: ""\n\n'
-                            else:
-                              dt_yml += '  global: |2\n'
-                              dt_yml += re.sub('^', ' ' * 4, vdt['global'].rstrip(), flags=re.MULTILINE) + '\n\n'
+                          dt_hash = hashlib.sha256(json.dumps(dt_hash_data).encode('utf-8')).hexdigest()
+                          last_updated = None
   
-                          dt_yml += '  datasets:\n'
-  
-                          for ds in dt['datasets']:
-                            vdt['data'] = self.d(dt['datasets'][ds]['data']).decode('utf-8') if 'data' in dt['datasets'][ds] and len(dt['datasets'][ds]['data'].strip()) > 0 else ''
-                            vdt['vars'] = self.d(dt['datasets'][ds]['vars']).decode('utf-8') if 'vars' in dt['datasets'][ds] and len(dt['datasets'][ds]['vars'].strip()) > 0 else ''
-  
-                            dt_yml += '    "' + ds + '":\n'
-  
+                          vdt = {}
+                          dt_yml += '---\n'
+                          dt_yml += 'dt:\n'
+    
+                          if 'datasets' in dt:
+                            if 'global' in dt:
+                              vdt['global'] = self.d(dt['global']).decode('utf-8') if 'global' in dt and len(dt['global'].strip()) > 0 else ''
+    
+                              if vdt['global'] == '':
+                                dt_yml += '  global: ""\n\n'
+                              else:
+                                dt_yml += '  global: |2\n'
+                                dt_yml += re.sub('^', ' ' * 4, vdt['global'].rstrip(), flags=re.MULTILINE) + '\n\n'
+    
+                            dt_yml += '  datasets:\n'
+    
+                            for ds in dt['datasets']:
+                              vdt['data'] = self.d(dt['datasets'][ds]['data']).decode('utf-8') if 'data' in dt['datasets'][ds] and len(dt['datasets'][ds]['data'].strip()) > 0 else ''
+                              vdt['vars'] = self.d(dt['datasets'][ds]['vars']).decode('utf-8') if 'vars' in dt['datasets'][ds] and len(dt['datasets'][ds]['vars'].strip()) > 0 else ''
+    
+                              dt_yml += '    "' + ds + '":\n'
+    
+                              if vdt['data'] == '':
+                                dt_yml += '      data: ""\n'
+                              else:
+                                dt_yml += '      data: |2\n'
+                                dt_yml += re.sub('^', ' ' * 8, vdt['data'].rstrip(), flags=re.MULTILINE) + '\n\n'
+    
+                              if vdt['vars'] == '':
+                                dt_yml += '      vars: ""\n\n'
+                              else:
+                                dt_yml += '      vars: |2\n'
+                                dt_yml += re.sub('^', ' ' * 8, vdt['vars'].rstrip(), flags=re.MULTILINE) + '\n\n'
+    
+                          else :
+                            vdt['data'] = self.d(dt['data']).decode('utf-8') if 'data' in dt and len(dt['data'].strip()) > 0 else ''
+                            vdt['vars'] = self.d(dt['vars']).decode('utf-8') if 'vars' in dt and len(dt['vars'].strip()) > 0 else ''
+    
                             if vdt['data'] == '':
-                              dt_yml += '      data: ""\n'
+                              dt_yml += '  data: ""\n'
                             else:
-                              dt_yml += '      data: |2\n'
-                              dt_yml += re.sub('^', ' ' * 8, vdt['data'].rstrip(), flags=re.MULTILINE) + '\n\n'
-  
+                              dt_yml += '  data: |2\n'
+                              dt_yml += re.sub('^', ' ' * 4, vdt['data'].rstrip(), flags=re.MULTILINE) + '\n\n'
+    
                             if vdt['vars'] == '':
-                              dt_yml += '      vars: ""\n\n'
+                              dt_yml += '  vars: ""\n\n'
                             else:
-                              dt_yml += '      vars: |2\n'
-                              dt_yml += re.sub('^', ' ' * 8, vdt['vars'].rstrip(), flags=re.MULTILINE) + '\n\n'
-  
-                        else :
-                          vdt['data'] = self.d(dt['data']).decode('utf-8') if 'data' in dt and len(dt['data'].strip()) > 0 else ''
-                          vdt['vars'] = self.d(dt['vars']).decode('utf-8') if 'vars' in dt and len(dt['vars'].strip()) > 0 else ''
-  
-                          if vdt['data'] == '':
-                            dt_yml += '  data: ""\n'
+                              dt_yml += '  vars: |2\n'
+                              dt_yml += re.sub('^', ' ' * 4, vdt['vars'].rstrip(), flags=re.MULTILINE) + '\n\n'
+    
+                          if isinstance(dt['template'], dict):
+                            dt_yml += '  template:\n'
+    
+                            for t in dt['template']:
+                              te = self.d(dt['template'][t]).decode('utf-8') if len(dt['template'][t].strip()) > 0 else ''
+    
+                              if te == '':
+                                dt_yml += '    "' + t + '": ""\n'
+                              else:
+                                dt_yml += '    "' + t + '": |2\n'
+                                dt_yml += re.sub('^', ' ' * 6, te, flags=re.MULTILINE) + '\n\n'
+    
                           else:
-                            dt_yml += '  data: |2\n'
-                            dt_yml += re.sub('^', ' ' * 4, vdt['data'].rstrip(), flags=re.MULTILINE) + '\n\n'
-  
-                          if vdt['vars'] == '':
-                            dt_yml += '  vars: ""\n\n'
-                          else:
-                            dt_yml += '  vars: |2\n'
-                            dt_yml += re.sub('^', ' ' * 4, vdt['vars'].rstrip(), flags=re.MULTILINE) + '\n\n'
-  
-                        if isinstance(dt['template'], dict):
-                          dt_yml += '  template:\n'
-  
-                          for t in dt['template']:
-                            te = self.d(dt['template'][t]).decode('utf-8') if len(dt['template'][t].strip()) > 0 else ''
-  
+                            te = self.d(dt['template']).decode('utf-8') if len(dt['template'].strip()) > 0 else ''
+    
                             if te == '':
-                              dt_yml += '    "' + t + '": ""\n'
+                              dt_yml += '  template: ""\n'
                             else:
-                              dt_yml += '    "' + t + '": |2\n'
-                              dt_yml += re.sub('^', ' ' * 6, te, flags=re.MULTILINE) + '\n\n'
+                              dt_yml += '  template: |2\n'
+                              dt_yml += re.sub('^', ' ' * 4, te, flags=re.MULTILINE) + '\n\n'
+    
+                          if not dt_yml.endswith('\n\n'):
+                            dt_yml += '\n'
   
-                        else:
-                          te = self.d(dt['template']).decode('utf-8') if len(dt['template'].strip()) > 0 else ''
+                          dt_yml += 'revision: ' + str(dt_revision) + '\n'
+                          dt_yml += 'dt_hash: ' + dt_hash + '\n'
   
-                          if te == '':
-                            dt_yml += '  template: ""\n'
-                          else:
-                            dt_yml += '  template: |2\n'
-                            dt_yml += re.sub('^', ' ' * 4, te, flags=re.MULTILINE) + '\n\n'
+                          if 'show_global' in dt:
+                            dt_yml += 'show_global: ' + dt['show_global'] + '\n'
   
-                        if not dt_yml.endswith('\n\n'):
-                          dt_yml += '\n'
-
-                        dt_yml += 'revision: ' + str(dt_revision) + '\n'
-                        dt_yml += 'dt_hash: ' + dt_hash + '\n'
-
-                        if 'show_global' in dt:
-                          dt_yml += 'show_global: ' + dt['show_global'] + '\n'
-
-                        if 'show_data' in dt:
-                          dt_yml += 'show_data: ' + dt['show_data'] + '\n'
-
-                        if 'show_template' in dt:
-                          dt_yml += 'show_template: ' + dt['show_template'] + '\n'
+                          if 'show_data' in dt:
+                            dt_yml += 'show_data: ' + dt['show_data'] + '\n'
   
-                        if dt_encrypted:
-                          dt_yml += 'encrypted: 1\n'
+                          if 'show_template' in dt:
+                            dt_yml += 'show_template: ' + dt['show_template'] + '\n'
+    
+                          if dt_encrypted:
+                            dt_yml += 'encrypted: 1\n'
+    
+                          if dt_protected:
+                            dt_yml += 'protected: 1\n'
+    
+                          def update_dt(rdt, dt_yml, r):
+                            mm, mo, r = authenticate_dt(rdt, r)
+    
+                            if r[1] != 401:
+                              if dt_protected:
+                                if dt_opassword != '' or dt_mpassword != '':
+                                  if dt_opassword != '':
+                                    dt_yml += 'dt_password: "' + binascii.hexlify(self.derive_key(dt_opassword)).decode('utf-8') + '"\n'
+    
+                                  if dt_mpassword != '':
+                                    dt_yml += 'dt_mpassword: "' + binascii.hexlify(self.derive_key(dt_mpassword)).decode('utf-8') + '"\n'
+    
+                                else:
+                                  if mo != None:
+                                    dt_yml += 'dt_password: "' + mo.group(1) + '"\n'
+    
+                                  if mm != None:
+                                    dt_yml += 'dt_mpassword: "' + mm.group(1) + '"\n'
+    
+                            return dt_yml, r
+    
+                          def add_client_fields(dt_yml, remote_addr, last_updated):
+                            dt_yml += 'remote_addr: "' + remote_addr + '"\n'
+                            if last_updated is not None:
+                              dt_yml += 'updated: "' + last_updated + '"\n'
+                            else:
+                              dt_yml += 'updated: "' + str(int(time.time()))  + '"\n'
+                            return dt_yml
+    
+                        dt_newlink = None
   
-                        if dt_protected:
-                          dt_yml += 'protected: 1\n'
+                        if 'id' in params:
+                          if re.search(r'^[A-Za-z0-9_-]{1,24}$', params['id']):
+                            dt_link = params['id']
   
-                        def update_dt(rdt, dt_yml, r):
-                          mm, mo, r = authenticate_dt(rdt, r)
-  
-                          if r[1] != 401:
-                            if dt_protected:
-                              if dt_opassword != '' or dt_mpassword != '':
-                                if dt_opassword != '':
-                                  dt_yml += 'dt_password: "' + binascii.hexlify(self.derive_key(dt_opassword)).decode('utf-8') + '"\n'
-  
-                                if dt_mpassword != '':
-                                  dt_yml += 'dt_mpassword: "' + binascii.hexlify(self.derive_key(dt_mpassword)).decode('utf-8') + '"\n'
+                            if 'nid' in params:
+                              if re.search(r'^[A-Za-z0-9_-]{1,24}$', params['nid']):
+                                dt_newlink = params['nid']
   
                               else:
-                                if mo != None:
-                                  dt_yml += 'dt_password: "' + mo.group(1) + '"\n'
+                                raise Exception("invalid new link format")
   
-                                if mm != None:
-                                  dt_yml += 'dt_mpassword: "' + mm.group(1) + '"\n'
-  
-                          return dt_yml, r
-  
-                        def add_client_fields(dt_yml, remote_addr, last_updated):
-                          dt_yml += 'remote_addr: "' + remote_addr + '"\n'
-                          if last_updated is not None:
-                            dt_yml += 'updated: "' + last_updated + '"\n'
+                            elif fpath == '/rename_link':
+                              raise Exception("new link id is required")
+    
                           else:
-                            dt_yml += 'updated: "' + str(int(time.time()))  + '"\n'
-                          return dt_yml
-  
-                      if 'id' in params:
-                        if re.search(r'^[A-Za-z0-9_-]{1,24}$', params['id']):
-                          dt_link = params['id']
-  
+                            raise Exception("invalid link format")
+    
+                        elif fpath == '/delete_link' or fpath == '/rename_link':
+                          raise Exception("link id is required")
+    
                         else:
-                          raise Exception("invalid link format")
-  
-                      elif fpath == '/delete_link':
-                        raise Exception("link id is required")
-  
-                      else:
-                        dt_link = self.encode_link(hashlib.sha256((str(uuid.uuid1()) + ':' + dt_yml).encode('utf-8')).digest()[:6])
-  
-                      dt_filename = 'jfx_' + dt_link + '.yml'
-  
-                      if aws_s3_url:
-                        rr = aws_s3_get(aws_s3_url, dt_filename)
-                        if rr.status_code == 200:
-                          if rr.text.lstrip().startswith('$VAULTY;'):
-                            if dt_epassword != '':
-                              try:
-                                content = jinjafx.Vaulty().decrypt(rr.text, dt_epassword)
-  
-                              except Exception:
+                          dt_link = self.encode_link(hashlib.sha256((str(uuid.uuid1()) + ':' + dt_yml).encode('utf-8')).digest()[:6])
+    
+                        dt_filename = 'jfx_' + dt_link + '.yml'
+    
+                        if aws_s3_url:
+                          rr = aws_s3_get(aws_s3_url, dt_filename)
+                          if rr.status_code == 200:
+                            if rr.text.lstrip().startswith('$VAULTY;'):
+                              if dt_epassword != '':
+                                try:
+                                  content = jinjafx.Vaulty().decrypt(rr.text, dt_epassword)
+    
+                                except Exception:
+                                  r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                              else:
                                 r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
+    
                             else:
-                              r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                          else:
-                            content = rr.text
-  
-                          if r[1] != 403:
-                            if m := re.search(r'dt_hash: (\S+)', rr.text):
-                              if dt_hash == m.group(1):
-                                if m := re.search(r'updated: "(\d+)"', rr.text):
-                                  last_updated = m.group(1)
-
-                            m = re.search(r'revision: (\d+)', rr.text)
-                            if m != None:
-                              if dt_revision <= int(m.group(1)):
-                                r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
-  
-                            if r[1] != 409:
+                              content = rr.text
+    
+                            if r[1] != 403:
                               if fpath == '/get_link':
-                                dt_yml, r = update_dt(rr.text, dt_yml, r)
+                                if m := re.search(r'dt_hash: (\S+)', rr.text):
+                                  if dt_hash == m.group(1):
+                                    if m := re.search(r'updated: "(\d+)"', rr.text):
+                                      last_updated = m.group(1)
   
-                              elif fpath == '/delete_link':
-                                mm, mo, r = authenticate_dt(rr.text, r)
-  
-                                if r[1] != 401:
-                                  rr = aws_s3_delete(aws_s3_url, dt_filename)
-  
-                                  if rr.status_code == 204:
-                                    r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
-  
-                                  elif rr.status_code == 403:
-                                    r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                        if fpath != '/delete_link' and (r[1] == 500 or r[1] == 200):
-                          dt_yml = add_client_fields(dt_yml, remote_addr, last_updated)
+                                m = re.search(r'revision: (\d+)', rr.text)
+                                if m != None:
+                                  if dt_revision <= int(m.group(1)):
+                                    r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
+    
+                              if r[1] != 409:
+                                if fpath == '/get_link':
+                                  dt_yml, r = update_dt(rr.text, dt_yml, r)
+    
+                                elif fpath == '/rename_link':
+                                  mm, mo, r = authenticate_dt(rr.text, r)
 
-                          if dt_encrypted:
-                            if dt_opassword != '':
-                              dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_opassword) + '\n'
+                                  if r[1] != 401:
+                                    dt_newfilename = 'jfx_' + dt_newlink + '.yml'
+                                    rr = aws_s3_rename(aws_s3_url, dt_filename, dt_newfilename)
+
+                                    if rr.status_code == 204:
+                                      r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
+    
+                                    elif rr.status_code == 403:
+                                      r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+
+                                    elif rr.status_code == 412:
+                                      r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
   
-                            elif dt_epassword != '':
-                              dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_epassword) + '\n'
+                                elif fpath == '/delete_link':
+                                  mm, mo, r = authenticate_dt(rr.text, r)
+    
+                                  if r[1] != 401:
+                                    rr = aws_s3_delete(aws_s3_url, dt_filename)
+    
+                                    if rr.status_code == 204:
+                                      r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
+    
+                                    elif rr.status_code == 403:
+                                      r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                          if fpath != '/delete_link' and fpath != '/rename_link' and (r[1] == 500 or r[1] == 200):
+                            dt_yml = add_client_fields(dt_yml, remote_addr, last_updated)
   
-                            else:
-                              r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
-  
-                          if r[1] != 400:
                             if dt_encrypted:
-                              rr = aws_s3_put(aws_s3_url, dt_filename, dt_yml, 'application/vaulty')
-  
-                            else:
-                              rr = aws_s3_put(aws_s3_url, dt_filename, dt_yml, 'application/yaml')
-  
-                            if rr.status_code == 200:
-                              r = [ 'text/plain', 200, dt_link + '\r\n', sys._getframe().f_lineno ]
-  
-                            elif rr.status_code == 403:
-                              r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                      elif github_url:
-                        sha = None
-  
-                        rr = github_get(github_url, dt_filename)
-                        if rr.status_code == 200:
-                          jobj = rr.json()
-                          content = jobj['content']
-                          sha = jobj['sha']
-  
-                          if jobj.get('encoding') and jobj.get('encoding') == 'base64':
-                            content = base64.b64decode(content).decode('utf-8')
-  
-                          if content.lstrip().startswith('$VAULTY;'):
-                            if dt_epassword != '':
-                              try:
-                                content = jinjafx.Vaulty().decrypt(content, dt_epassword)
-  
-                              except Exception:
+                              if dt_opassword != '':
+                                dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_opassword) + '\n'
+    
+                              elif dt_epassword != '':
+                                dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_epassword) + '\n'
+    
+                              else:
+                                r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
+    
+                            if r[1] != 400:
+                              if dt_encrypted:
+                                rr = aws_s3_put(aws_s3_url, dt_filename, dt_yml, 'application/vaulty')
+    
+                              else:
+                                rr = aws_s3_put(aws_s3_url, dt_filename, dt_yml, 'application/yaml')
+    
+                              if rr.status_code == 200:
+                                r = [ 'text/plain', 200, dt_link + '\r\n', sys._getframe().f_lineno ]
+    
+                              elif rr.status_code == 403:
                                 r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                            else:
-                              r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                          if r[1] != 403:
-                            if m := re.search(r'dt_hash: (\S+)', content):
-                              if dt_hash == m.group(1):
-                                if m := re.search(r'updated: "(\d+)"', content):
-                                  last_updated = m.group(1)
-
-                            m = re.search(r'revision: (\d+)', content)
-                            if m != None:
-                              if dt_revision <= int(m.group(1)):
-                                r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
-  
-                            if r[1] != 409:
+    
+                        elif github_url:
+                          sha = None
+    
+                          rr = github_get(github_url, dt_filename)
+                          if rr.status_code == 200:
+                            jobj = rr.json()
+                            content = jobj['content']
+                            sha = jobj['sha']
+    
+                            if jobj.get('encoding') and jobj.get('encoding') == 'base64':
+                              content = base64.b64decode(content).decode('utf-8')
+    
+                            if content.lstrip().startswith('$VAULTY;'):
+                              if dt_epassword != '':
+                                try:
+                                  content = jinjafx.Vaulty().decrypt(content, dt_epassword)
+    
+                                except Exception:
+                                  r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                              else:
+                                r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                            if r[1] != 403:
                               if fpath == '/get_link':
-                                dt_yml, r = update_dt(content, dt_yml, r)
+                                if m := re.search(r'dt_hash: (\S+)', content):
+                                  if dt_hash == m.group(1):
+                                    if m := re.search(r'updated: "(\d+)"', content):
+                                      last_updated = m.group(1)
   
-                              elif fpath == '/delete_link':
-                                mm, mo, r = authenticate_dt(content, r)
+                                m = re.search(r'revision: (\d+)', content)
+                                if m != None:
+                                  if dt_revision <= int(m.group(1)):
+                                    r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
+    
+                              if r[1] != 409:
+                                if fpath == '/get_link':
+                                  dt_yml, r = update_dt(content, dt_yml, r)
+    
+                                elif fpath == '/rename_link':
+                                  r = [ 'text/plain', 501, '501 Not Implemented\r\n', sys._getframe().f_lineno ]
   
-                                if r[1] != 401:
-                                  rr = github_delete(github_url, dt_filename, sha)
+                                elif fpath == '/delete_link':
+                                  mm, mo, r = authenticate_dt(content, r)
+    
+                                  if r[1] != 401:
+                                    rr = github_delete(github_url, dt_filename, sha)
+    
+                                    if str(rr.status_code).startswith('2'):
+                                      r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
+    
+                                    elif rr.status_code == 401:
+                                      r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                          if fpath != '/delete_link' and fpath != '/rename_link' and (r[1] == 500 or r[1] == 200):
+                            dt_yml = add_client_fields(dt_yml, remote_addr, last_updated)
+    
+                            if dt_encrypted:
+                              if dt_opassword != '':
+                                dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_opassword) + '\n'
+    
+                              elif dt_epassword != '':
+                                dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_epassword) + '\n'
+    
+                              else:
+                                r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
+    
+                            if r[1] != 400:
+                              rr = github_put(github_url, dt_filename, dt_yml, sha)
+    
+                              if str(rr.status_code).startswith('2'):
+                                r = [ 'text/plain', 200, dt_link + '\r\n', sys._getframe().f_lineno ]
+    
+                              elif rr.status_code == 401:
+                                r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                        else:
+                          dt_filename = os.path.normpath(repository + '/' + dt_filename)
+    
+                          if os.path.isfile(dt_filename):
+                            with open(dt_filename, 'rb') as f:
+                              rr = f.read().decode('utf-8')
+    
+                            if rr.lstrip().startswith('$VAULTY'):
+                              if dt_epassword != '':
+                                try:
+                                  rr = jinjafx.Vaulty().decrypt(rr, dt_epassword)
+    
+                                except Exception:
+                                  r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                              else:
+                                r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
+    
+                            if r[1] != 403:
+                              if fpath == '/get_link':
+                                if m := re.search(r'dt_hash: (\S+)', rr):
+                                  if dt_hash == m.group(1):
+                                    if m := re.search(r'updated: "(\d+)"', rr):
+                                      last_updated = m.group(1)
+    
+                                m = re.search(r'revision: (\d+)', rr)
+                                if m != None:
+                                  if dt_revision <= int(m.group(1)):
+                                    r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
+    
+                              if r[1] != 409:
+                                if fpath == '/get_link':
+                                  dt_yml, r = update_dt(rr, dt_yml, r)
+    
+                                elif fpath == '/rename_link':
+                                  mm, mo, r = authenticate_dt(rr, r)
+    
+                                  if r[1] != 401:
+                                    dt_newfilename = os.path.normpath(repository + '/jfx_' + dt_newlink + '.yml')
+                                    
+                                    if not os.path.isfile(dt_newfilename):
+                                      os.rename(dt_filename, dt_newfilename)
+                                      r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
   
-                                  if str(rr.status_code).startswith('2'):
+                                    else:
+                                      r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
+  
+                                elif fpath == '/delete_link':
+                                  mm, mo, r = authenticate_dt(rr, r)
+    
+                                  if r[1] != 401:
+                                    os.remove(dt_filename)
                                     r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
+    
+                          if fpath != '/delete_link' and fpath != '/rename_link' and (r[1] == 500 or r[1] == 200):
+                            dt_yml = add_client_fields(dt_yml, remote_addr, last_updated)
   
-                                  elif rr.status_code == 401:
-                                    r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                        if fpath != '/delete_link' and (r[1] == 500 or r[1] == 200):
-                          dt_yml = add_client_fields(dt_yml, remote_addr, last_updated)
-  
-                          if dt_encrypted:
-                            if dt_opassword != '':
-                              dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_opassword) + '\n'
-  
-                            elif dt_epassword != '':
-                              dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_epassword) + '\n'
-  
-                            else:
-                              r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
-  
-                          if r[1] != 400:
-                            rr = github_put(github_url, dt_filename, dt_yml, sha)
-  
-                            if str(rr.status_code).startswith('2'):
-                              r = [ 'text/plain', 200, dt_link + '\r\n', sys._getframe().f_lineno ]
-  
-                            elif rr.status_code == 401:
-                              r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                      else:
-                        dt_filename = os.path.normpath(repository + '/' + dt_filename)
-  
-                        if os.path.isfile(dt_filename):
-                          with open(dt_filename, 'rb') as f:
-                            rr = f.read().decode('utf-8')
-  
-                          if rr.lstrip().startswith('$VAULTY'):
-                            if dt_epassword != '':
-                              try:
-                                rr = jinjafx.Vaulty().decrypt(rr, dt_epassword)
-  
-                              except Exception:
-                                r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                            else:
-                              r = [ 'text/plain', 403, '403 Forbidden\r\n', sys._getframe().f_lineno ]
-  
-                          if r[1] != 403:
-                            if m := re.search(r'dt_hash: (\S+)', rr):
-                              if dt_hash == m.group(1):
-                                if m := re.search(r'updated: "(\d+)"', rr):
-                                  last_updated = m.group(1)
-  
-                            m = re.search(r'revision: (\d+)', rr)
-                            if m != None:
-                              if dt_revision <= int(m.group(1)):
-                                r = [ 'text/plain', 409, '409 Conflict\r\n', sys._getframe().f_lineno ]
-  
-                            if r[1] != 409:
-                              if fpath == '/get_link':
-                                dt_yml, r = update_dt(rr, dt_yml, r)
-  
-                              elif fpath == '/delete_link':
-                                mm, mo, r = authenticate_dt(rr, r)
-  
-                                if r[1] != 401:
-                                  os.remove(dt_filename)
-                                  r = [ 'text/plain', 200, '200 OK\r\n', sys._getframe().f_lineno ]
-  
-                        if fpath != '/delete_link' and (r[1] == 500 or r[1] == 200):
-                          dt_yml = add_client_fields(dt_yml, remote_addr, last_updated)
-
-                          if dt_encrypted:
-                            if dt_opassword != '':
-                              dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_opassword) + '\n'
-  
-                            elif dt_epassword != '':
-                              dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_epassword) + '\n'
-  
-                            else:
-                              r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
-  
-                          if r[1] != 400:
-                            with open(dt_filename, 'w') as f:
-                              f.write(dt_yml)
-  
-                              r = [ 'text/plain', 200, dt_link + '\r\n', sys._getframe().f_lineno ]
+                            if dt_encrypted:
+                              if dt_opassword != '':
+                                dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_opassword) + '\n'
+    
+                              elif dt_epassword != '':
+                                dt_yml = jinjafx.Vaulty().encrypt(dt_yml, dt_epassword) + '\n'
+    
+                              else:
+                                r = [ 'text/plain', 400, '400 Bad Request\r\n', sys._getframe().f_lineno ]
+    
+                            if r[1] != 400:
+                              with open(dt_filename, 'w') as f:
+                                f.write(dt_yml)
+    
+                                r = [ 'text/plain', 200, dt_link + '\r\n', sys._getframe().f_lineno ]
   
                     else:
                       r = [ 'text/plain', 429, '429 Too Many Requests\r\n', sys._getframe().f_lineno ]
@@ -1434,6 +1483,8 @@ def aws_s3_authorization(method, s3_url, fname, headers):
   return headers
 
 def aws_s3_delete(s3_url, fname):
+  s3_url = s3_url.rstrip('/')
+
   headers = {
     'Host': s3_url.split('/')[0],
     'Content-Type': 'text/plain',
@@ -1443,8 +1494,36 @@ def aws_s3_delete(s3_url, fname):
   headers = aws_s3_authorization('DELETE', s3_url, fname, headers)
   return requests.delete('https://' + s3_url + '/' + fname, headers=headers, verify=verify)
 
+def aws_s3_rename(s3_url, fname, newfname):
+  s3_bucket = None
+  s3_url = s3_url.rstrip('/')
+
+  if '/' in s3_url:
+    s3_bucket = s3_url.split('/', 1)[-1]
+  else:
+    s3_bucket = s3_url.split('.')[0]
+
+  headers = {
+    'Host': s3_url.split('/')[0],
+    'Content-Type': 'text/plain',
+    'If-None-Match': '*',
+    'x-amz-copy-source': '/' + s3_bucket + '/' + fname,
+    'x-amz-content-sha256': hashlib.sha256(b'').hexdigest(),
+    'x-amz-date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+  }
+  headers = aws_s3_authorization('PUT', s3_url, newfname, headers)
+  rr = requests.put('https://' + s3_url + '/' + newfname, headers=headers, verify=verify)
+
+  if rr.status_code == 200:
+    return aws_s3_delete(s3_url, fname)
+
+  else:
+    return rr
+  
 def aws_s3_put(s3_url, fname, content, ctype):
+  s3_url = s3_url.rstrip('/')
   content = gzip.compress(content.encode('utf-8'))
+
   headers = {
     'Host': s3_url.split('/')[0],
     'Content-Length': str(len(content)),
@@ -1457,6 +1536,8 @@ def aws_s3_put(s3_url, fname, content, ctype):
   return requests.put('https://' + s3_url + '/' + fname, headers=headers, data=content, verify=verify)
 
 def aws_s3_get(s3_url, fname):
+  s3_url = s3_url.rstrip('/')
+
   headers = {
     'Host': s3_url.split('/')[0],
     'Accept-Encoding': 'gzip',
