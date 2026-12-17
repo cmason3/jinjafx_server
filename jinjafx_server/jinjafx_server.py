@@ -269,7 +269,6 @@ class JinjaFxRequest(BaseHTTPRequestHandler):
               lc = 0
 
               if id := self.headers.get('Last-Event-ID', ''):
-                log("Got Request with Last-Event-ID of " + id)
                 _stime, _lc = id.split('/')
 
                 if _stime == stime:
