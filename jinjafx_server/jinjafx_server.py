@@ -28,7 +28,7 @@ import jinjafx, os, io, signal, threading, yaml, json, base64, time, datetime, r
 import re, argparse, hashlib, traceback, glob, hmac, uuid, struct, binascii, gzip, requests, ctypes, subprocess
 import cmarkgfm, emoji, jsonschema
 
-__version__ = '27.1.0-RC4'
+__version__ = '27.1.0-RC5'
 
 llock = threading.RLock()
 rlock = threading.RLock()
@@ -269,6 +269,7 @@ class JinjaFxRequest(BaseHTTPRequestHandler):
               lc = 0
 
               if id := self.headers.get('Last-Event-ID', ''):
+                log("Got Request with Last-Event-ID of " + id)
                 _stime, _lc = id.split('/')
 
                 if _stime == stime:
