@@ -6,7 +6,7 @@
 - Added a "Rename Link" button to allow DataTemplates to be renamed for S3 and local storage
 - It turns out that "Delete Link" hasn't been working for a while, so that is now fixed
 - Updated copyright notices in preparation for 2027
-- Updated Pandoc to 3.14 in Dockerfile
+- Updated Pandoc to 3.15 in Dockerfile
 - Updated `bootstrap` to 5.3.9
 
 ### [26.7.1] - November 5, 2026
