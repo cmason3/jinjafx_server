@@ -12,7 +12,7 @@ JinjaFx Server is a lightweight web server that provides a Web UI to JinjaFx. It
 python3 -m venv /opt/jinjafx
 /opt/jinjafx/bin/python3 -m pip install jinjafx_server
 ```
-```
+```ini
 tee /etc/systemd/system/jinjafx.service >/dev/null <<-EOF
 [Unit]
 Description=JinjaFx Server
