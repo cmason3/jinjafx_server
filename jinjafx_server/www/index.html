@@ -2,39 +2,37 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=1536, user-scalable=no">
-    <meta name="description" content="JinjaFx is a Python based Jinja2 Templating Tool with support for Ansible filters that renders output based on CSV or YAML datasets">
+    <meta name="viewport" content="width=1280, user-scalable=no">
     <title>JinjaFx - Jinja2 Templating Tool</title>
     <link rel="shortcut icon" href="/874f2915/jinjafx.png">
-    <link rel="stylesheet" href="/8f8173cb/libs/bootstrap/5.3.8/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/06395d93/libs/bootstrap/5.3.9/css/bootstrap.min.css">
     <link rel="stylesheet" href="/22f18b4d/libs/codemirror/5.65.21/codemirror.min.css">
     <link rel="stylesheet" href="/f0d8e1f3/libs/codemirror/5.65.21/addon/dialog/dialog.min.css">
     <link rel="stylesheet" href="/cb08aa38/libs/codemirror/5.65.21/addon/display/fullscreen.min.css">
     <link rel="stylesheet" href="/6c92093b/libs/codemirror/5.65.21/addon/fold/foldgutter.min.css">
-    <link rel="stylesheet" href="/ea73c0c8/css/jinjafx.css">
-    <link rel="stylesheet" href="/02201556/css/jinjafx_m.css">
+    <link rel="stylesheet" href="/758fd80b/css/jinjafx.css">
+    <link rel="stylesheet" href="/ac83704d/css/jinjafx_m.css">
   </head>
-  <body>
-    <div id="overlay"></div>
-    <div id="wrap">
-      <h1 class="d-none">JinjaFx - Jinja2 Templating Tool</h1>
-      <div id="header" class="p-3">
-        <a href="/" tabindex="-1">
-          <svg class="float-start me-10" width="48" height="48" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-            <rect x="32" y="32" width="250" height="250" fill="#0057b8" stroke="#001f3f" />
-            <rect x="304" y="162" width="120" height="120" fill="#0057b8" stroke="#001f3f" />
-            <rect x="142" y="304" width="140" height="140" fill="#0057b8" stroke="#001f3f" />
-            <rect x="304" y="304" width="177" height="177" fill="#0057b8" stroke="#001f3f" />
-          </svg>
-        </a>
-        <h5 id="title">
-          <a class="text-decoration-none text-reset" href="/" tabindex="-1">
-            <span class="fw-bold">JinjaFx</span><br />
-            <span class="small text-black">&nbsp;Jinja2&nbsp;Templating&nbsp;Tool</span>
+  <body class="d-none">
+    <div id="main" class="container-fluid p-0">
+      <div id="header" class="d-flex align-items-center p-3">
+        <div>
+          <a href="/" tabindex="-1">
+            <svg width="48" height="48" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+              <rect x="32" y="32" width="250" height="250" fill="#0057b8" stroke="#001f3f" />
+              <rect x="304" y="162" width="120" height="120" fill="#0057b8" stroke="#001f3f" />
+              <rect x="142" y="304" width="140" height="140" fill="#0057b8" stroke="#001f3f" />
+              <rect x="304" y="304" width="177" height="177" fill="#0057b8" stroke="#001f3f" />
+            </svg>
           </a>
-        </h5>
-        <!-- https://github.com/feathericons/feather/tree/master/icons -->
-        <div id="buttons" class="btn-toolbar ms-auto d-flex d-none" role="group">
+        </div>
+        <div>
+          <h5 class="m-0 ms-2 expanded-text"><a class="text-decoration-none text-reset" href="/" tabindex="-1">
+            <span class="fw-bold">JinjaFx</span><br />
+            <span class="small text-black ms-2">Jinja2&nbsp;Templating&nbsp;Tool</span>
+          </a></h5>
+        </div>
+        <div id="buttons" class="btn-toolbar ms-auto d-flex align-items-center d-none" role="group">
           <div class="btn-group me-2">
             <div class="btn-group">
               <button id="select_ds" type="button" class="btn btn-warning text-black text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" title="Select DataSet">
@@ -50,76 +48,84 @@
             <button id="add_ds" type="button" class="btn btn-warning text-black btn-warn-opaque" title="Add DataSet">+</button>
           </div>
 
-          <button id="encrypt" type="button" class="btn btn-secondary text-white me-2 d-none" title="Encrypt String with Ansible Vault">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-          </button>
-
-          <div id="lbuttons" class="btn-group me-2 d-none">
-            <button id="get" type="button" class="btn btn-secondary text-white" title="Get Link">
+          <span class="expanded-text2">
+            <button id="encrypt" type="button" class="btn btn-secondary text-white d-none" title="Encrypt String with Ansible Vault">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>&nbsp;Get Link
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
             </button>
-            <button id="update" type="button" class="btn btn-secondary text-white btn-curved d-none" title="Update Link">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                <polyline points="17 21 17 13 7 13 7 21" />
-                <polyline points="7 3 7 8 15 8" />
-              </svg>&nbsp;Update
-            </button>
-            <div class="btn-group">
-              <button id="mdd" type="button" class="btn btn-secondary text-white dropdown-toggle caret-off" data-bs-toggle="dropdown" disabled>
-                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 12 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="6" cy="5" r="1"></circle>
-                  <circle cx="6" cy="12" r="1"></circle>
-                  <circle cx="6" cy="19" r="1"></circle>
-                </svg>
+  
+            <div id="lbuttons" class="btn-group d-none">
+              <button id="get" type="button" class="btn btn-secondary text-white" title="Get Link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg><span class="expanded-text">&nbsp;Get Link</span>
               </button>
-              <div id="menu_items" class="dropdown-menu">
-                <button id="get2" class="dropdown-item text-decoration-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                  </svg>&nbsp;Get New Link
+              <button id="update" type="button" class="btn btn-secondary text-white btn-curved d-none" title="Update Link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg><span class="expanded-text">&nbsp;Update</span>
+              </button>
+              <div class="btn-group">
+                <button id="mdd" type="button" class="btn btn-secondary text-white dropdown-toggle caret-off" data-bs-toggle="dropdown" disabled>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 12 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="5" r="1"></circle>
+                    <circle cx="6" cy="12" r="1"></circle>
+                    <circle cx="6" cy="19" r="1"></circle>
+                  </svg>
                 </button>
-                <button id="protect" class="dropdown-item text-decoration-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
-                  </svg>&nbsp;<span id="protect_text">Protect Link</span>
-                </button>
-                <button id="delete" class="dropdown-item text-decoration-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                  </svg>&nbsp;<span id="delete_text">Delete Link</span>
-                </button>
+                <div id="menu_items" class="dropdown-menu">
+                  <button id="get2" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>&nbsp;Get New Link
+                  </button>
+                  <button id="protect" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                    </svg>&nbsp;<span id="protect_text">Protect Link</span>
+                  </button>
+                  <button id="rename" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>&nbsp;<span id="rename_text">Rename Link</span>
+                  </button>
+                  <button id="delete" class="dropdown-item text-decoration-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>&nbsp;<span id="delete_text">Delete Link</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-
-          <input type="file" id="import_file" accept=".txt,.dt,.text" class="d-none">
-          <button id="import" type="button" class="btn btn-secondary text-white me-2" title="Import DataTemplate">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
-            </svg>
-          </button>
-          <button id="export" type="button" class="btn btn-secondary text-white me-2" title="Export DataTemplate">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>&nbsp;Export
-          </button>
+  
+            <input type="file" id="import_file" accept=".txt,.dt,.text" class="d-none">
+            <button id="import" type="button" class="btn btn-secondary text-white" title="Import DataTemplate">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </button>
+            <button id="export" type="button" class="btn btn-secondary text-white me-2" title="Export DataTemplate">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg><span class="expanded-text">&nbsp;Export</span>
+            </button>
+          </span>
 
           <button id="generate" type="button" class="btn btn-primary text-white" title="Generate">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -128,29 +134,32 @@
               <polyline points="21 16 21 21 16 21" />
               <line x1="15" y1="15" x2="21" y2="21" />
               <line x1="4" y1="4" x2="9" y2="9" />
-            </svg>&nbsp;Generate
+            </svg><span class="expanded-text">&nbsp;Generate</span>
           </button>
         </div>
-        <div class="clearfix"></div>
       </div>
-      <div id="main" class="container-fluid">
-        <div id="content">
-          <div id="top">
-            <div id="cdata" class="split-horizontal position-relative">
-              <div class="badge lb-data float-start labels">D<br />A<br />T<br />A<br />.<br />C<br />S<br />V<br /></div>
+      <div id="content" class="ps-3 pe-3">
+        <div id="top" class="d-flex">
+          <div id="cdata" class="view">
+            <div class="badge labels lb-data overflow-hidden">D<br />A<br />T<br />A<br />.<br />C<br />S<br />V<br /></div>
+            <div class="position-relative overflow-hidden">
               <textarea id="data"></textarea>
               <div id="csv"></div>
             </div>
-            <div id="cvars" class="split-horizontal">
-              <div id="xgvars" class="position-relative d-none">
-                <div class="badge lb-gvars float-start labels">G<br />L<br />O<br />B<br />A<br />L<br />.<br />Y<br />M<br />L<br /></div>
+          </div>
+          <div id="cvars">
+            <div id="xgvars" class="view d-none">
+              <div class="badge labels lb-gvars overflow-hidden">G<br />L<br />O<br />B<br />A<br />L<br />.<br />Y<br />M<br />L<br /></div>
+              <div class="position-relative overflow-hidden">
                 <textarea id="t_gvars"></textarea>
               </div>
-              <div id="xlvars" class="position-relative h-100">
-                <div class="badge lb-vars float-start labels">V<br />A<br />R<br />S<br />.<br />Y<br />M<br />L<br /></div>
+            </div>
+            <div id="xlvars" class="view">
+              <div class="badge labels lb-vars overflow-hidden">V<br />A<br />R<br />S<br />.<br />Y<br />M<br />L<br /></div>
+              <div class="position-relative overflow-hidden">
                 <textarea id="vars"></textarea>
-                <span id="ansible-vault" class="topright d-none zi-2">
-                  <div class="input-group mw-250">
+                <span id="ansible-vault" class="topright d-none">
+                  <div class="input-group input-group-sm mw-250">
                     <span class="input-group-text" title="Ansible Vault Password">
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -163,13 +172,15 @@
               </div>
             </div>
           </div>
-          <div id="ctemplate" class="position-relative">
-            <div class="badge lb-template float-start labels">T<br />E<br />M<br />P<br />L<br />A<br />T<br />E<br />.<br />J<br />2<br /></div>
+        </div>
+        <div id="ctemplate" class="view">
+          <div class="badge labels lb-template overflow-hidden">T<br />E<br />M<br />P<br />L<br />A<br />T<br />E<br />.<br />J<br />2<br /></div>
+          <div class="position-relative overflow-hidden">
             <textarea id="template"></textarea>
-            <span id="stemplates" class="topright">
+            <span id="stemplates" class="dropdown topright">
               <div class="btn-group">
                 <div class="btn-group">
-                  <button id="select_t" type="button" class="btn btn-warning btn-sm text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" title="Select Template" disabled>
+                  <button id="select_t" type="button" class="btn btn-warning btn-sm text-start mw-150 btn-warn-opaque" data-bs-toggle="dropdown" data-bs-config='{"popperConfig":{"strategy":"fixed"}}' title="Select Template" disabled>
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="7" height="7"></rect>
                       <rect x="14" y="3" width="7" height="7"></rect>
@@ -177,19 +188,19 @@
                       <rect x="3" y="14" width="7" height="7"></rect>
                     </svg>&nbsp;<span id="selected_t">Default</span>
                   </button>
-                  <div id="templates" class="dropdown-menu"></div>
+                  <div id="templates" class="dropdown-menu templates-menu position-fixed"></div>
                 </div>
                 <button id="delete_t" type="button" class="btn btn-warning btn-sm btn-warn-opaque" title="Delete Template" disabled>-</button>
                 <button id="add_t" type="button" class="btn btn-warning btn-sm btn-warn-opaque" title="Add Template">+</button>
               </div>
-              <button id="fullscreen_t" type="button" class="btn btn-sm btn-outline-dark" title="Toggle Fullscreen">
+              <span id="fullscreen_t" title="Toggle Fullscreen">
                 <svg id="max" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
                 </svg>
                 <svg id="min" class="d-none" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
                 </svg>
-              </button>
+              </span>
             </span>
             <span id="template_info" class="info">
               <div class="info-inner">
@@ -249,14 +260,16 @@ et-0/0/<span class="cm-jfx-tag">{0-9:1}</span></pre>
           </div>
         </div>
       </div>
-      <div id="push"></div>
-    </div>
-    <div id="footer">
-      <div class="container-fluid">
-        <h5 id="status" class="float-start"></h5>
-        <h6 class="text-end">JinjaFx v{{ jinjafx.version }}<br /><a class="small" href="https://github.com/cmason3/jinjafx" tabindex="-1" rel="noopener" target="_blank">https://github.com/cmason3/jinjafx</a></h6>
+      <div id="footer" class="d-flex align-items-center p-3">
+        <div>
+          <h5 id="status"></h5>
+        </div>
+        <div class="ms-auto text-end">
+          <span class="fs-85">JinjaFx v{{ jinjafx.version }}<br /><a href="https://github.com/cmason3/jinjafx" tabindex="-1" rel="noopener" target="_blank">https://github.com/cmason3/jinjafx</a></span>
+        </div>
       </div>
     </div>
+    <div id="overlay"></div>
     <input id="get_link" type="hidden" value="{{ get_link }}">
     <div id="jinjafx_input" class="modal fade" role="dialog">
       <div id="input_modal" class="modal-dialog modal-dialog-centered">
@@ -400,6 +413,25 @@ et-0/0/<span class="cm-jfx-tag">{0-9:1}</span></pre>
         </div>
       </div>
     </div>
+    <div id="rename_dt" class="modal fade" role="dialog">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 id="ml-title" class="mt-0">Rename Link</h4>
+          </div>
+          <div class="form-group row modal-body">
+            <label for="ds_name" class="col-sm-12 col-form-label">Link Name</label>
+            <div class="col-sm-12">
+              <input class="form-control" id="link_name">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button id="ml-link-ok" type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <div id="template_input" class="modal fade" role="dialog">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -419,7 +451,7 @@ et-0/0/<span class="cm-jfx-tag">{0-9:1}</span></pre>
         </div>
       </div>
     </div>
-    <script src="/c6f67021/libs/bootstrap/5.3.8/js/bootstrap.bundle.min.js"></script>
+    <script src="/ac3341f7/libs/split.js/1.6.5a/split.js"></script>
     <script src="/d649a8d6/libs/codemirror/5.65.21/codemirror.min.js"></script>
     <script src="/038c11da/libs/codemirror/5.65.21/addon/selection/mark-selection.min.js"></script>
     <script src="/f47497af/libs/codemirror/5.65.21/addon/dialog/dialog.min.js"></script>
@@ -432,11 +464,11 @@ et-0/0/<span class="cm-jfx-tag">{0-9:1}</span></pre>
     <script src="/a9a273f2/libs/codemirror/5.65.21/addon/mode/overlay.min.js"></script>
     <script src="/2d1167a8/libs/codemirror/5.65.21/mode/jinja2/jinja2.min.js"></script>
     <script src="/502bed0f/libs/codemirror/5.65.21/mode/yaml/yaml.min.js"></script>
+    <script src="/ba6170d4/libs/bootstrap/5.3.9/js/bootstrap.bundle.min.js"></script>
     <script src="/767e9e5a/libs/pako/2.2.0/pako_deflate.min.js"></script>
-    <script src="/0547c89c/libs/split.js/1.6.5/split.min.js"></script>
     <script src="/0de3dec9/libs/js-yaml/4.1.1/js-yaml.min.js"></script>
     <script src="/0198dd0b/libs/dayjs/1.11.23/dayjs.min.js"></script>
     <script src="/c149e941/libs/dayjs/1.11.23/plugin/relativeTime.min.js"></script>
-    <script src="/66c13be8/js/jinjafx_m.js"></script>
+    <script src="/915f7251/js/jinjafx_m.js"></script>
   </body>
 </html>

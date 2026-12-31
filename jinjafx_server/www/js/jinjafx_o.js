@@ -187,7 +187,10 @@
                     if (sort_keys.hasOwnProperty(o)) {
                       if (sort_keys[o] != '0') {
                         document.title = "Error";
-                        document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>JinjaFx Error</h4></strong>Duplicate Outputs with Different Numerical Sort Keys is Prohibited</div>";
+                        document.getElementById('status').classList.add('alert-danger');
+                        document.getElementById('status').classList.remove('alert-primary');
+                        document.getElementById('status').innerHTML = '<h4 class="fw-bold">JinjaFx Error</h4><pre>Duplicate Outputs with Different Numerical Sort Keys is Prohibited</pre>';
+                        document.getElementById('status').classList.remove('wait');
                         return;
                       }
                     }
@@ -201,7 +204,10 @@
                       if (sort_keys.hasOwnProperty(m[2])) {
                         if (sort_keys[m[2]] != m[1]) {
                           document.title = "Error";
-                          document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>JinjaFx Error</h4></strong>Duplicate Outputs with Different Numerical Sort Keys is Prohibited</div>";
+                          document.getElementById('status').classList.add('alert-danger');
+                          document.getElementById('status').classList.remove('alert-primary');
+                          document.getElementById('status').innerHTML = '<h4 class="fw-bold">JinjaFx Error</h4><pre>Duplicate Outputs with Different Numerical Sort Keys is Prohibited</pre>';
+                          document.getElementById('status').classList.remove('wait');
                           return;
                         }
                       }
@@ -229,7 +235,7 @@
                   var g = window.opener.quote(oname)
                   var e = g.split(/\/+/);
 
-                  tabs += '<div id="o' + oid + '" class="h-100 tab-pane fade' + ((oid == 1) ? ' show active' : '') + '">';
+                  tabs += '<div id="o' + oid + '" class="ocontainer tab-pane fade' + ((oid == 1) ? ' show active' : '') + '">';
                   if (dflag) {
                     tabs += '<h4 class="fw-bold">' + e[e.length - 1] + '</h4>';
                   }
@@ -240,10 +246,10 @@
                   var tc = window.opener.d(obj.outputs[output]);
                   if (oformat == 'html') {
                     let x = '<script>var jinjafx = { \'outputs\': JSON.parse(sessionStorage.getItem(\'jinjafx.outputs\')) };</script>';
-                    tabs += '<iframe id="t_o' + oid + '" class="output" srcdoc="' + x + tc.replace(/&/g, '&amp;').replace(/"/g, "&quot;") + '"></iframe>';
+                    tabs += '<iframe id="t_o' + oid + '" class="h-100 joutput" srcdoc="' + x + tc.replace(/&/g, '&amp;').replace(/"/g, "&quot;") + '"></iframe>';
                   }
                   else {
-                    tabs += '<textarea id="t_o' + oid + '" class="output" readonly>' + window.opener.quote(tc) + '</textarea>';
+                    tabs += '<textarea id="t_o' + oid + '" class="h-100 joutput" readonly>' + window.opener.quote(tc) + '</textarea>';
                   }
 
                   outputs[g] = btoa(tc);
@@ -256,7 +262,7 @@
                         links += '<div class="directory">' + dir + '/</div>'
                       }
                       else {
-                        links += '<div class="mt-3 directory">' + dir + '/</div>'
+                        links += '<div class="directory">' + dir + '/</div>'
                       }
                       section = dir;
                     }
@@ -274,26 +280,12 @@
 
                 sessionStorage.setItem('jinjafx.outputs', JSON.stringify(outputs));
 
-                document.body.style.display = 'none';
-                document.getElementById('status').style.display = 'none';
+                document.getElementById('status').classList.add('d-none');
                 document.getElementById('summary').innerHTML = 'Generated at ' + dayjs().format('HH:mm') + ' on ' + dayjs().format('Do MMMM YYYY') + '<br />in ' + Math.ceil(obj.elapsed).toLocaleString() + ' milliseconds';
                 document.getElementById('tabs').innerHTML = tabs;
                 document.getElementById('nav-links').innerHTML = links;
-                document.getElementById('wrap').classList.remove('d-none');
-                document.getElementById('footer').classList.remove('d-none');
 
                 document.title = 'Outputs' + ((dataset != 'Default') ? ' (' + dataset + ')' : '');
-
-                if (oc > 1) {
-                  document.getElementById('pills').classList.remove('d-none');
-                }
-
-                window.onresize = function() {
-                  document.getElementById("row").style.height = (window.innerHeight - 200) + "px";
-                };
-
-                window.onresize();
-                document.body.style.display = 'block';
 
                 function toggle_docx() {
                   var e = document.getElementsByClassName('nav-link active');
@@ -315,6 +307,12 @@
 
                 toggle_docx();
 
+                document.getElementById('main').classList.remove('d-none');
+
+                if (oc > 1) {
+                  document.getElementById('pills').classList.remove('d-none');
+                }
+
                 if (stderr != null) {
                   var html = '<ul class="mb-0">'
                   stderr.trim().split(/\n+/).forEach(function(w) {
@@ -333,25 +331,37 @@
               }
               else {
                 document.title = "Error";
-                document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>JinjaFx Error</h4></strong><pre>"+ window.opener.quote(obj.error) + "</pre></div>";
+                document.getElementById('status').classList.add('alert-danger');
+                document.getElementById('status').classList.remove('alert-primary');
+                document.getElementById('status').innerHTML = '<h4 class="fw-bold">JinjaFx Error</h4><pre>' + window.opener.quote(obj.error) + '</pre>';
+                document.getElementById('status').classList.remove('wait');
               }
             }
             catch (e) {
               console.log(e);
               document.title = "Error";
-              document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>Internal Error</h4></strong>" + window.opener.quote(e) + "</div>";
+              document.getElementById('status').classList.add('alert-danger');
+              document.getElementById('status').classList.remove('alert-primary');
+              document.getElementById('status').innerHTML = '<h4 class="fw-bold">Internal Error</h4><pre>' + window.opener.quote(e) + '</pre>';
+              document.getElementById('status').classList.remove('wait');
             }
           }
           else {
             document.title = "Error";
             var sT = (this.statusText.length == 0) ? window.opener.getStatusText(this.status) : this.statusText;
-            document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>HTTP ERROR " + this.status + "</h4></strong>"+ sT + "</div>";
+            document.getElementById('status').classList.add('alert-danger');
+            document.getElementById('status').classList.remove('alert-primary');
+            document.getElementById('status').innerHTML = '<h4 class="fw-bold">HTTP ERROR ' + this.status + '</h4><pre>' + window.opener.quote(sT) + '</pre>';
+            document.getElementById('status').classList.remove('wait');
           }
         };
         xHR.timeout = 0;
         xHR.onerror = function() {
           document.title = "Error";
-          document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>JinjaFx Error</h4></strong>XMLHttpRequest.onError()</div>";
+          document.getElementById('status').classList.add('alert-danger');
+          document.getElementById('status').classList.remove('alert-primary');
+          document.getElementById('status').innerHTML = '<h4 class="fw-bold">JinjaFx Error</h4><pre>XMLHttpRequest.onError()</pre>';
+          document.getElementById('status').classList.remove('wait');
         };
         xHR.setRequestHeader("Content-Type", "application/json");
 
@@ -366,12 +376,18 @@
       }
       else {
         document.title = "Error";
-        document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>JinjaFx Error</h4></strong>DataTemplate Expired</div>";
+        document.getElementById('status').classList.add('alert-danger');
+        document.getElementById('status').classList.remove('alert-primary');
+        document.getElementById('status').innerHTML = '<h4 class="fw-bold">JinjaFx Error</h4><pre>DataTemplate Expired</pre>';
+        document.getElementById('status').classList.remove('wait');
       }
     }
     else {
       document.title = "Error";
-      document.body.innerHTML = "<div id=\"status\" class=\"alert alert-danger\"><strong><h4>JinjaFx Error</h4></strong>DataTemplate Expired</div>";
+      document.getElementById('status').classList.add('alert-danger');
+      document.getElementById('status').classList.remove('alert-primary');
+      document.getElementById('status').innerHTML = '<h4 class="fw-bold">JinjaFx Error</h4><pre>DataTemplate Expired</pre>';
+      document.getElementById('status').classList.remove('wait');
     }
   };
 })();

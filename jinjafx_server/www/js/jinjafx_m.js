@@ -161,6 +161,7 @@ function getStatusText(code) {
   var dt_mpassword = null;
   var dt_epassword = null;
   var delete_pending = false;
+  var rename_pending = '';
   var input_form = null;
   var input_script = null;
   var r_input_form = null;
@@ -377,7 +378,6 @@ function getStatusText(code) {
 
     xsplit = Split(["#xgvars", "#xlvars"], {
       direction: "vertical",
-      cursor: "row-resize",
       sizes: [50, 50],
       snapOffset: 0,
       minSize: 50,
@@ -693,7 +693,20 @@ function getStatusText(code) {
     if (method == "delete") {
       if (confirm("Are You Sure?") === true) {
         set_wait();
-        update_link(dt_id, true);
+        update_link(dt_id, true, '');
+      }
+      return false;
+    }
+
+    if (method == "rename") {
+      if (!dirty) {
+        document.getElementById('link_name').value = dt_id;
+        new bootstrap.Modal(document.getElementById('rename_dt'), {
+          keyboard: false
+        }).show();
+      }
+      else {
+        set_status("darkred", "ERROR", "Pending Changes - Update Required");
       }
       return false;
     }
@@ -991,10 +1004,10 @@ function getStatusText(code) {
               document.getElementById('vault-password').value = '';
               localStorage.removeItem('vault_' + dt_id);
             }
-            update_link(dt_id, false);
+            update_link(dt_id, false, '');
           }
           else {
-            update_link(null, false);
+            update_link(null, false, '');
           }
         }
       }
@@ -1026,7 +1039,7 @@ function getStatusText(code) {
     }
   }
 
-  function update_link(v_dt_id, dflag) {
+  function update_link(v_dt_id, dflag, newlink) {
     var xHR = new XMLHttpRequest();
 
     if (v_dt_id !== null) {
@@ -1035,6 +1048,9 @@ function getStatusText(code) {
           dt_password = null;
         }
         xHR.open("POST", "/delete_link?id=" + v_dt_id, true);
+      }
+      else if (newlink.length > 0) {
+        xHR.open("POST", "/rename_link?id=" + v_dt_id + '&nid=' + newlink, true);
       }
       else {
         xHR.open("POST", "/get_link?id=" + v_dt_id, true);
@@ -1062,7 +1078,18 @@ function getStatusText(code) {
     xHR.onload = function() {
       if (this.status === 200) {
         if (v_dt_id !== null) {
-          if (!dflag) {
+          if (newlink.length > 0) {
+            window.removeEventListener('beforeunload', onBeforeUnload);
+            if (document.getElementById('vault-password').value.trim() != '') {
+              localStorage.removeItem('vault_' + v_dt_id);
+              localStorage.setItem('vault_' + newlink, document.getElementById('vault-password').value);
+            }
+            else {
+              localStorage.removeItem('vault_' + newlink);
+            }
+            window.location.href = '/dt/' + newlink;
+          }
+          else if (!dflag) {
             revision += 1;
             if (dt_protected) {
               if (document.getElementById('cache_password').checked) {
@@ -1093,6 +1120,7 @@ function getStatusText(code) {
           else {
             apply_dt(true);
             delete_pending = false;
+            rename_pending = '';
             document.title = 'JinjaFx [unsaved]';
             localStorage.removeItem('modify_' + dt_id);
             localStorage.removeItem('dataset_' + dt_id);
@@ -1119,6 +1147,7 @@ function getStatusText(code) {
       else if (this.status == 401) {
         protect_action = 2;
         delete_pending = dflag;
+        rename_pending = newlink;
         update_protect_modal(this.getResponseHeader('X-Dt-Authentication'));
         new bootstrap.Modal(document.getElementById('protect_input'), {
           keyboard: false
@@ -1126,13 +1155,19 @@ function getStatusText(code) {
         return false;
       }
       else if (this.status == 409) {
-        set_status("darkred", "DENIED", "Remote DataTemplate is a Later Revision");
+        if (newlink.length > 0) {
+          set_status("darkred", "ERROR", "Duplicate Link Name");
+        }
+        else {
+          set_status("darkred", "ERROR", "Remote DataTemplate is a Later Revision");
+        }
       }
       else {
         var sT = (this.statusText.length == 0) ? getStatusText(this.status) : this.statusText;
         set_status("darkred", "HTTP ERROR " + this.status, sT);
       }
       delete_pending = false;
+      rename_pending = '';
       clear_wait();
     };
 
@@ -1317,982 +1352,21 @@ function getStatusText(code) {
     }
   }
 
-  window.onload = function() {
-    try {
-      dayjs.extend(window.dayjs_plugin_relativeTime);
-
-      if (!window.location.pathname.startsWith('/dt/')) {
-        var xHR = new XMLHttpRequest();
-        xHR.open("GET", "/jinjafx.html" + window.location.search, true);
-        xHR.send(null);
-      }
-
-      document.getElementById('delete_ds').onclick = function() { _jinjafx('delete_dataset'); };
-      document.getElementById('add_ds').onclick = function() { _jinjafx('add_dataset'); };
-      document.getElementById('delete_t').onclick = function() { _jinjafx('delete_template'); };
-      document.getElementById('add_t').onclick = function() { _jinjafx('add_template'); };
-      document.getElementById('get').onclick = function() { _jinjafx('get_link'); };
-      document.getElementById('get2').onclick = function() { _jinjafx('get_link'); };
-      document.getElementById('update').onclick = function() { _jinjafx('update_link'); };
-      document.getElementById('protect').onclick = function() { _jinjafx('protect'); };
-      document.getElementById('delete').onclick = function() { _jinjafx('delete'); };
-
-      document.getElementById('fullscreen_t').onclick = function() {
-        if (cmTemplate.getOption("fullScreen")) {
-          document.getElementById('min').classList.add('d-none');
-          cmTemplate.setOption("fullScreen", false);
-          document.getElementById('stemplates').style.position = 'absolute';
-          document.getElementById('max').classList.remove('d-none');
-          cmTemplate.focus();
-        }
-        else {
-          if (tinfo) {
-            remove_info();
-            tinfo = false;
-          }
-          document.getElementById('max').classList.add('d-none');
-          document.getElementById('stemplates').style.position = 'fixed';
-          cmTemplate.setOption("fullScreen", true);
-          document.getElementById('min').classList.remove('d-none');
-          cmTemplate.focus();
-        }
-      };
-
-      if (window.crypto.subtle) {
-        document.getElementById('encrypt').classList.remove('d-none');
-      }
-
-      document.getElementById("vault-password").addEventListener('change', function (e) {
-        if (dt_id != '') {
-          if (document.getElementById('vault-password').value.trim() != '') {
-            localStorage.setItem('vault_' + dt_id, document.getElementById('vault-password').value);
-          }
-          else {
-            localStorage.removeItem('vault_' + dt_id);
-          }
-        }
-      });
-
-      if (window.showOpenFilePicker) {
-        document.getElementById('import').onclick = async() => {
-          clear_status();
-          fe.focus();
-
-          if ((!dirty) || (confirm("Are You Sure?") === true)) {
-            const [h] = await window.showOpenFilePicker({
-              types: [{
-                description: 'JinjaFx DataTemplates',
-                accept: { 'text/plain': ['.txt', '.dt'] }
-              }]
-            });
-
-            const fh = await h.getFile();
-            const contents = await fh.text();
-
-            if (contents.replace(/\r/g, '').indexOf('---\ndt:\n') > -1) {
-              var obj = jsyaml.load(contents, jsyaml_schema);
-              if (obj != null) {
-                pending_dt = obj['dt'];
-                global_visible = true;
-                data_visible = true;
-                template_visible = true;
-                document.getElementById("vault-password").value = '';
-                apply_dt(false);
-                return true;
-              }
-            }
-            set_status("darkred", "ERROR", "Invalid DataTemplate");
-          }
-        };
-      }
-      else {
-        document.getElementById('import').onclick = function() {
-          clear_status();
-          fe.focus();
-
-          if ((!dirty) || (confirm("Are You Sure?") === true)) {
-            document.getElementById('import_file').click();
-          }
-        };
-
-        document.getElementById('import_file').addEventListener('change', function(e1) {
-          var r = new FileReader();
-          r.onload = function(e2) {
-            if (e2.target.result.replace(/\r/g, '').indexOf('---\ndt:\n') > -1) {
-              var obj = jsyaml.load(e2.target.result, jsyaml_schema);
-              if (obj != null) {
-                pending_dt = obj['dt'];
-                global_visible = true;
-                data_visible = true;
-                template_visible = true;
-                document.getElementById("vault-password").value = '';
-                apply_dt(false);
-                return true;
-              }
-            }
-            set_status("darkred", "ERROR", "Invalid DataTemplate");
-          };
-          r.readAsText(e1.target.files[0]);
-        }, false);
-      }
-
-      document.getElementById('export').onclick = function() { _jinjafx('export'); };
-      document.getElementById('generate').onclick = function() { _jinjafx('generate'); };
-      document.getElementById('encrypt').onclick = function() {
-        clear_status();
-        new bootstrap.Modal(document.getElementById('vault_encrypt'), {
-          keyboard: false
-        }).show();
-      };
-
-      sobj = document.getElementById("status");
-
-      window.onresize = function() {
-        document.getElementById("content").style.height = (window.innerHeight - 155) + "px";
-      };
-
-      window.onresize();
-
-      var gExtraKeys = {
-        "Alt-F": "findPersistent",
-        "Ctrl-F": "findPersistent",
-        "Cmd-F": "findPersistent",
-        "F11": function(cm) {
-          if (cm === cmTemplate) {
-            document.getElementById('fullscreen_t').click();
-          }
-          else if (cm.getOption("fullScreen")) {
-            cm.setOption("fullScreen", false);
-            document.getElementById('stemplates').classList.remove('d-none');
-          }
-          else {
-            document.getElementById('stemplates').classList.add('d-none');
-            cm.setOption("fullScreen", true);
-          }
-        },
-        "Cmd-Enter": function(cm) {
-          if (cm === cmTemplate) {
-            document.getElementById('fullscreen_t').click();
-          }
-          else if (cm.getOption("fullScreen")) {
-            cm.setOption("fullScreen", false);
-            document.getElementById('stemplates').classList.remove('d-none');
-          }
-          else {
-            document.getElementById('stemplates').classList.add('d-none');
-            cm.setOption("fullScreen", true);
-          }
-        },
-        "Esc": function(cm) {
-          if (cm.getOption("fullScreen")) {
-            if (cm === cmTemplate) {
-              document.getElementById('min').classList.add('d-none');
-              cmTemplate.setOption("fullScreen", false);
-              document.getElementById('stemplates').style.position = 'absolute';
-              document.getElementById('max').classList.remove('d-none');
-            }
-            else {
-              cm.setOption("fullScreen", false);
-              document.getElementById('stemplates').classList.remove('d-none');
-            }
-          }
-        },
-        "Ctrl-S": function(cm) {
-          if (!document.getElementById('update').classList.contains('d-none')) {
-            _jinjafx('update_link');
-          }
-          else {
-            set_status("darkred", "ERROR", "No Link to Update");
-          }
-        },
-        "Cmd-S": function(cm) {
-          if (!document.getElementById('update').classList.contains('d-none')) {
-            _jinjafx('update_link');
-          }
-          else {
-            set_status("darkred", "ERROR", "No Link to Update");
-          }
-        },
-        "Ctrl-G": function(cm) {
-          _jinjafx('generate');
-        },
-        "Cmd-G": function(cm) {
-          _jinjafx('generate');
-        },
-        "Ctrl-D": false,
-        "Cmd-D": false
-      };
-
-      document.body.style.display = "block";
-
-      CodeMirror.defineMode("data", cmDataMode);
-      window.cmData = CodeMirror.fromTextArea(data, {
-        tabSize: 2,
-        scrollbarStyle: "null",
-        styleSelectedText: false,
-        maxHighlightLength: 512,
-        extraKeys: gExtraKeys,
-        mode: "data",
-        viewportMargin: 80,
-        smartIndent: false
-      });
-
-      window.cmgVars = CodeMirror.fromTextArea(t_gvars, {
-        tabSize: 2,
-        scrollbarStyle: "null",
-        styleSelectedText: false,
-        maxHighlightLength: 512,
-        extraKeys: gExtraKeys,
-        mode: "yaml",
-        viewportMargin: 80,
-        smartIndent: false,
-        showTrailingSpace: true
-      });
-
-      window.cmVars = CodeMirror.fromTextArea(vars, {
-        tabSize: 2,
-        scrollbarStyle: "null",
-        styleSelectedText: false,
-        maxHighlightLength: 512,
-        extraKeys: gExtraKeys,
-        mode: "yaml",
-        viewportMargin: 80,
-        smartIndent: false,
-        showTrailingSpace: true
-      });
-
-      CodeMirror.registerHelper("fold", "jinja2", function(cm, start) {
-        var startLine = cm.getLine(start.line);
-        var tokenStack = 1;
-
-        if ((startLine.indexOf('{#') != -1) && (startLine.indexOf('#}') == -1)) {
-          for (var ln = start.line + 1; (tokenStack > 0) && (ln <= cm.lastLine()); ln++) {
-            var theLine = cm.getLine(ln);
-
-            if (theLine.indexOf('#}') != -1) {
-              if (--tokenStack == 0) {
-                return {
-                  from: CodeMirror.Pos(start.line, startLine.indexOf('{#') + 2),
-                  to: CodeMirror.Pos(ln, theLine.indexOf('#}'))
-                };
-              }
-            }
-          }
-        }
-        else if (cm.getTokenTypeAt(CodeMirror.Pos(start.line, 0)) != 'comment') {
-          var smatch = startLine.match(/{%([+-]?[ \t]*(if|for|macro|call|filter))[ \t]+/);
-          if (smatch) {
-            var eregexp = new RegExp('{%([+-]?[ \t]*)end' + smatch[2] + '[ \t]*[+-]?%}');
-
-            if (!startLine.match(eregexp)) {
-              var sregexp = new RegExp('{%[+-]?[ \t]*' + smatch[2] + '[ \t]+');
-
-              for (var ln = start.line + 1; (tokenStack > 0) && (ln <= cm.lastLine()); ln++) {
-                if (cm.getTokenTypeAt(CodeMirror.Pos(ln, 0)) != 'comment') {
-                  var theLine = cm.getLine(ln);
-                  var sm = theLine.match(sregexp);
-                  var ematch = theLine.match(eregexp);
-
-                  if (sm && !ematch) {
-                    tokenStack += 1;
-                  }
-                  else if (!sm && ematch) {
-                    if (--tokenStack == 0) {
-                      return {
-                        from: CodeMirror.Pos(start.line, smatch.index + 2 + smatch[1].length),
-                        to: CodeMirror.Pos(ln, ematch.index + 2 + ematch[1].length)
-                      };
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-        return undefined;
-      });
-
-      function cmOutputMode() {
-        return {
-          startState: function() {
-            return { 'comment': false, 'type': 0, 'output': 0 }
-          },
-          token: function(stream, state) {
-            if (stream.match(/{#/)) {
-              state.comment = true;
-              return null;
-            }
-            else if (stream.match(/#}/)) {
-              state.comment = false;
-              return null;
-            }
-            if (!state.comment) {
-              if (stream.match(/<(?=output(?::\S+)? [^><]+>)/i)) {
-                state.type = 1;
-                state.output = 1;
-                return "jfx-output-left";
-              }
-              else if (stream.match(/<(?=\/output *(?:\\n *)?>)/i)) {
-                state.type = 2;
-                state.output = 1;
-                return "jfx-output-left";
-              }
-              else if (state.type > 0) {
-                if ((state.type == 1) && stream.match(/>(?=\[-?[0-9]+\])/)) {
-                  state.output = 10000;
-                  return "jfx-output";
-                }
-                else if (stream.match(/>/)) {
-                  state.type = state.output = 0;
-                  return "jfx-output-right";
-                }
-                else if ((state.output >= 10000) && stream.match(/]/)) {
-                  state.type = state.output = 0;
-                  return "jfx-output-right";
-                }
-                else if ((state.output == 7) && stream.match(/:(?:html|markdown|md) /)) {
-                  return "jfx-output-tag";
-                }
-                else if (stream.match(/./)) {
-                  return (state.output++ > 10000) ? "jfx-output-number" : "jfx-output";
-                }
-              }
-            }
-            stream.next();
-          }
-        };
-      }
-
-      CodeMirror.defineMode("template", function(config, parserConfig) {
-        return CodeMirror.overlayMode(CodeMirror.getMode(config, "jinja2"), cmOutputMode(), true);
-      });
-
-      window.cmTemplate = CodeMirror.fromTextArea(template, {
-        lineNumbers: true,
-        tabSize: 2,
-        autofocus: true,
-        scrollbarStyle: "null",
-        styleSelectedText: false,
-        extraKeys: gExtraKeys,
-        mode: "template",
-        viewportMargin: 80,
-        smartIndent: false,
-        showTrailingSpace: true,
-        foldGutter: true,
-        foldOptions: {
-          rangeFinder: CodeMirror.helpers.fold.jinja2,
-          widget: ' \u22EF '
-        },
-        gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"]
-      });
-
-      fe = window.cmTemplate;
-      window.cmData.on("focus", function() { fe = window.cmData });
-      window.cmVars.on("focus", function() { fe = window.cmVars; onDataBlur() });
-      window.cmgVars.on("focus", function() { fe = window.cmgVars; onDataBlur() });
-      window.cmTemplate.on("focus", function() { fe = window.cmTemplate; onDataBlur() });
-
-      document.getElementById('header').onclick = onDataBlur;
-      document.getElementById('push').onclick = onDataBlur;
-      document.getElementById('footer').onclick = onDataBlur;
-
-      document.getElementById("csv").onclick = function() {
-        window.cmData.getWrapperElement().style.display = 'block';
-        document.getElementById("csv").style.display = 'none';
-        window.cmData.refresh();
-        window.cmData.focus();
-
-        if (cDataPos != null) {
-          window.cmData.setSelection(cDataPos[0], cDataPos[1]);
-          window.cmData.scrollIntoView({from: cDataPos[0], to: cDataPos[1]}, 20);
-          cDataPos = null;
-        }
-        csv_on = false;
-      };
-
-      window.cmData.on("paste", onPaste);
-      window.cmVars.on("paste", onPaste);
-      window.cmgVars.on("paste", onPaste);
-      window.cmTemplate.on("paste", onPaste);
-
-      window.cmData.on("drop", onDrop);
-      window.cmVars.on("drop", onDrop);
-      window.cmgVars.on("drop", onDrop);
-      window.cmTemplate.on("drop", onDrop);
-
-      window.cmData.on("change", onChange);
-      window.cmVars.on("change", onChange);
-      window.cmgVars.on("change", onChange);
-      window.cmTemplate.on("change", onChange);
-
-      hsplit = Split(["#cdata", "#cvars"], {
-        direction: "horizontal",
-        cursor: "col-resize",
-        sizes: [50, 50],
-        snapOffset: 0,
-        minSize: 300,
-        onDragStart: remove_info
-      });
-
-      vsplit = Split(["#top", "#ctemplate"], {
-        direction: "vertical",
-        cursor: "row-resize",
-        sizes: [40, 60],
-        snapOffset: 0,
-        minSize: 120,
-        onDragStart: remove_info
-      });
-
-      document.getElementById('jinjafx_input').addEventListener('shown.bs.modal', function (e) {
-        var focusable = document.getElementById('jinjafx_input_form').querySelectorAll('input,select,textarea');
-        if (focusable.length) {
-          focusable[0].focus();
-        }
-      });
-
-      document.getElementById('ml-input-reset').onclick = function(e) {
-        document.getElementById('jinjafx_input_form').innerHTML = r_input_form;
-
-        if (input_script !== null) {
-          var script = document.createElement('script');
-          script.innerHTML = input_script;
-          document.getElementById('jinjafx_input').appendChild(script);
-        }
-
-        var focusable = document.getElementById('jinjafx_input_form').querySelectorAll('input,select,textarea');
-        if (focusable.length) {
-          focusable[0].focus();
-        }
-      };
-
-      document.getElementById('ml-input-ok').onclick = function(e) {
-        if (document.getElementById('input_form').checkValidity() !== false) {
-          e.preventDefault();
-          jinput.hide();
-
-          var vars = {};
-          document.getElementById('input_form').querySelectorAll('input,select,textarea').forEach(function(e, i) {
-            if (e.getAttribute('data-var') != null) {
-              if (e.dataset.var.match(/\S/)) {
-                var v = e.value;
-                if ((e.tagName == 'INPUT') && ((e.type == 'checkbox') || (e.type == 'radio'))) {
-                  v = e.checked;
-                }
-                else if (e.tagName == 'SELECT') {
-                  var options = [];
-                  for (var i = 0; i < e.options.length; i++) {
-                    if (e.options[i].selected) {
-                      options.push(e.options[i].value || e.options[i].text);
-                    }
-                  }
-                  if (options.length) {
-                    if (vars.hasOwnProperty(e.dataset.var)) {
-                      vars[e.dataset.var] = vars[e.dataset.var].concat(options);
-                    }
-                    else {
-                      vars[e.dataset.var] = options;
-                    }
-                  }
-                }
-                else {
-                  if (e.tagName == 'TEXTAREA') {
-                    v = v.split(/\r?\n/g).join('\\n');
-                  }
-                  if (vars.hasOwnProperty(e.dataset.var)) {
-                    vars[e.dataset.var].push(v);
-                  }
-                  else {
-                    vars[e.dataset.var] = [v];
-                  }
-                }
-              }
-            }
-          });
-
-          var vars_yml = 'jinjafx_input:\r\n';
-          Object.keys(vars).forEach(function(v) {
-            if (Array.isArray(vars[v])) {
-              for (i = 0; i < vars[v].length; i++) {
-                if (typeof vars[v][i] !== "boolean") {
-                  vars[v][i] = '"' + vars[v][i].replace(/"/g, '\\x22') + '"';
-                }
-              }
-              if (vars[v].length > 1) {
-                vars_yml += '  ' + v + ': [' + vars[v].join(', ') + ']\r\n';
-              }
-              else {
-                vars_yml += '  ' + v + ': ' + vars[v][0] + '\r\n';
-              }
-            }
-            else {
-              vars_yml += '  ' + v + ': ' + vars[v] + '\r\n';
-            }
-          });
-          dt.vars += '\r\n' + vars_yml;
-          jinjafx_generate();
-        }
-      };
-
-      document.getElementById('jinjafx_input').addEventListener('hidden.bs.modal', function (e) {
-        fe.focus();
-      });
-
-      document.getElementById('vault_encrypt').addEventListener('shown.bs.modal', function (e) {
-        document.getElementById("vault_string").focus();
-      });
-
-      document.getElementById('vault_string').onkeyup = function(e) {
-        if (e.which == 13) {
-          document.getElementById('ml-vault-encrypt-ok').click();
-        }
-      };
-
-      document.getElementById('vault_encrypt').addEventListener('hidden.bs.modal', function (e) {
-        clear_status();
-        document.getElementById("vault_string").value = '';
-        if (document.getElementById("password_vault1").value != document.getElementById("password_vault2").value) {
-          document.getElementById("password_vault1").value = '';
-          document.getElementById("password_vault2").value = '';
-          document.getElementById('password_vault2').classList.remove('is-invalid');
-          document.getElementById('password_vault2').classList.remove('is-valid');
-          document.getElementById("password_vault2").disabled = true;
-        }
-        fe.focus();
-      });
-
-      document.getElementById('protect_dt').addEventListener('shown.bs.modal', function (e) {
-        document.getElementById("password_open1").focus();
-      });
-
-      document.getElementById('vault_output').addEventListener('shown.bs.modal', function (e) {
-        document.getElementById("vault_text").focus();
-        document.getElementById("vault_text").select();
-      });
-
-      document.getElementById('vault_output').addEventListener('hidden.bs.modal', function (e) {
-        fe.focus();
-      });
-
-      document.getElementById('ml-vault-encrypt-ok').onclick = function() {
-        clear_status();
-        if (document.getElementById('vault_string').value.match(/\S/)) {
-          if (document.getElementById('password_vault1').value.match(/\S/)) {
-            if (document.getElementById('password_vault1').value == document.getElementById('password_vault2').value) {
-              bootstrap.Modal.getOrCreateInstance(document.getElementById('vault_encrypt')).hide()
-
-              ansible_vault_encrypt(document.getElementById('vault_string').value, document.getElementById('password_vault1').value).then(function(x) {
-                document.getElementById('vault_text').value = x;
-              });
-
-              new bootstrap.Modal(document.getElementById('vault_output'), {
-                keyboard: false
-              }).show();
-            }
-            else {
-              set_status("darkred", "ERROR", "Password Verification Failed");
-              document.getElementById('password_vault2').focus();
-              return false;
-            }
-          }
-          else {
-            set_status("darkred", "ERROR", "Password is Required");
-            document.getElementById('password_vault1').focus();
-            return false;
-          }
-        }
-        else {
-          set_status("darkred", "ERROR", "Nothing to Encrypt");
-          document.getElementById('vault_string').focus();
-          return false;
-        }
-      };
-
-      document.getElementById('ml-protect-dt-ok').onclick = function() {
-        dt_opassword = null;
-        dt_mpassword = null;
-        dt_encrypted = false;
-
-        if (document.getElementById('password_open1').value.match(/\S/)) {
-          if (document.getElementById('password_open1').value == document.getElementById('password_open2').value) {
-            dt_opassword = document.getElementById('password_open2').value;
-            dt_encrypted = document.getElementById('encrypt_dt').checked;
-          }
-          else {
-            set_status("darkred", "ERROR", "Password Verification Failed");
-            return false;
-          }
-        }
-
-        if (document.getElementById('password_modify1').value.match(/\S/)) {
-          if (document.getElementById('password_modify1').value == document.getElementById('password_modify2').value) {
-            dt_mpassword = document.getElementById('password_modify2').value;
-          }
-          else {
-            set_status("darkred", "ERROR", "Password Verification Failed");
-            dt_opassword = null;
-            return false;
-          }
-        }
-
-        if ((dt_opassword != null) || (dt_mpassword != null)) {
-          if (dt_opassword === dt_mpassword) {
-            dt_mpassword = null;
-          }
-          dt_protected = true;
-          document.getElementById('protect_text').innerHTML = 'Update Protection';
-          window.addEventListener('beforeunload', onBeforeUnload);
-          document.title = 'JinjaFx [unsaved]';
-          dirty = true;
-          set_status("green", "OK", "Protection Set - Update Required", 10000);
-          dt_password = null;
-        }
-        else if (dt_protected) {
-          document.getElementById('protect_text').innerHTML = 'Protect Link';
-          window.addEventListener('beforeunload', onBeforeUnload);
-          document.title = 'JinjaFx [unsaved]';
-          dirty = true;
-          set_status("green", "OK", "Protection Removed - Update Required", 10000);
-          dt_protected = false;
-          dt_password = null;
-        }
-        else {
-          set_status("darkred", "ERROR", "Invalid Password");
-        }
-      };
-
-      document.getElementById('protect_dt').addEventListener('hidden.bs.modal', function (e) {
-        document.getElementById("password_open1").value = '';
-        document.getElementById("password_open2").value = '';
-        document.getElementById("password_open2").disabled = true;
-        document.getElementById("password_modify1").value = '';
-        document.getElementById("password_modify2").value = '';
-        document.getElementById("password_modify2").disabled = true;
-        document.getElementById('encrypt_dt').disabled = true;
-        document.getElementById('encrypt_dt').checked = false;
-        fe.focus();
-      });
-
-      document.getElementById('protect_input').addEventListener('shown.bs.modal', function (e) {
-        document.getElementById("in_protect").focus();
-        protect_ok = false;
-      });
-
-      document.getElementById('ml-protect-ok').onclick = function() {
-        protect_ok = true;
-      };
-
-      document.getElementById('in_protect').onkeyup = function(e) {
-        if (e.which == 13) {
-          document.getElementById('ml-protect-ok').click();
-        }
-      };
-
-      document.getElementById('protect_input').addEventListener('hidden.bs.modal', function (e) {
-        if (protect_ok == true) {
-          dt_password = document.getElementById("in_protect").value;
-          if (dt_password.match(/\S/)) {
-            if (protect_action == 1) {
-              try_to_load();
-            }
-            else {
-              update_link(dt_id, delete_pending);
-            }
-          }
-          else {
-            if (protect_action == 1) {
-              reset_location('');
-              dt_password = null;
-            }
-            loaded = true;
-            document.getElementById('lbuttons').classList.remove('d-none');
-            document.getElementById('buttons').classList.remove('d-none');
-            set_status("darkred", "ERROR", "Invalid Password");
-          }
-        }
-        else {
-          if (protect_action == 1) {
-            reset_location('');
-            document.getElementById('lbuttons').classList.remove('d-none');
-            document.getElementById('buttons').classList.remove('d-none');
-            dt_password = null;
-            loaded = true;
-          }
-          else {
-            set_status("#e64c00", "OK", "Link Not Updated");
-          }
-        }
-        document.getElementById("in_protect").value = '';
-        clear_wait();
-      });
-
-      document.getElementById('dataset_input').addEventListener('shown.bs.modal', function (e) {
-        document.getElementById("ds_name").focus();
-      });
-
-      document.getElementById('template_input').addEventListener('shown.bs.modal', function (e) {
-        document.getElementById("t_name").focus();
-      });
-
-      document.getElementById('ml-dataset-ok').onclick = function() {
-        var new_ds = document.getElementById("ds_name").value;
-
-        if (new_ds.match(/^[A-Z][A-Z0-9_ -]*$/i)) {
-          var existing = '';
-          for (var p in datasets) {
-            if (datasets.hasOwnProperty(p)) {
-              if (new_ds.toLowerCase() === p.toLowerCase()) {
-                existing = p;
-                break;
-              }
-            }
-          }
-          if (existing == '') {
-            datasets[new_ds] = [CodeMirror.Doc('', 'data'), CodeMirror.Doc('', 'yaml')];
-            rebuild_datasets();
-            switch_dataset(new_ds, true, true);
-          }
-          else {
-            switch_dataset(existing, true, false);
-          }
-        }
-        else {
-          set_status("darkred", "ERROR", "Invalid Data Set Name");
-        }
-      };
-
-      document.getElementById('ml-template-ok').onclick = function() {
-        var new_t = document.getElementById("t_name").value;
-
-        if (new_t.match(/^[A-Z][A-Z0-9_ \/.-]*$/i)) {
-          var existing = '';
-          for (var p in templates) {
-            if (templates.hasOwnProperty(p)) {
-              if (new_t.toLowerCase() === p.toLowerCase()) {
-                existing = p;
-                break;
-              }
-            }
-          }
-          if (existing == '') {
-            templates[new_t] = CodeMirror.Doc('', 'template');
-            rebuild_templates();
-            switch_template(new_t, true, true);
-          }
-          else {
-            switch_template(existing, true, true);
-          }
-        }
-        else {
-          set_status("darkred", "ERROR", "Invalid Template Name");
-        }
-      };
-
-      document.getElementById('ds_name').onkeyup = function(e) {
-        if (e.which == 13) {
-          document.getElementById('ml-dataset-ok').click();
-        }
-      };
-
-      document.getElementById('t_name').onkeyup = function(e) {
-        if (e.which == 13) {
-          document.getElementById('ml-template-ok').click();
-        }
-      };
-
-      function check_open() {
-        if (document.getElementById('password_open1').value.match(/\S/)) {
-          document.getElementById('encrypt_dt').disabled = false;
-        }
-        else {
-          document.getElementById('encrypt_dt').disabled = true;
-        }
-        if (document.getElementById('password_open1').value == document.getElementById('password_open2').value) {
-          document.getElementById('password_open2').classList.remove('is-invalid');
-          document.getElementById('password_open2').classList.add('is-valid');
-        }
-        else {
-          document.getElementById('password_open2').classList.remove('is-valid');
-          document.getElementById('password_open2').classList.add('is-invalid');
-        }
-      };
-
-      function check_vault() {
-        if (document.getElementById('password_vault1').value == document.getElementById('password_vault2').value) {
-          document.getElementById('password_vault2').classList.remove('is-invalid');
-          document.getElementById('password_vault2').classList.add('is-valid');
-        }
-        else {
-          document.getElementById('password_vault2').classList.remove('is-valid');
-          document.getElementById('password_vault2').classList.add('is-invalid');
-        }
-      };
-
-      document.getElementById('password_vault1').onkeyup = function(e) {
-        if (document.getElementById('password_vault1').value.match(/\S/)) {
-          if (document.getElementById('password_vault2').disabled == true) {
-            document.getElementById('password_vault2').disabled = false;
-            document.getElementById('password_vault2').classList.add('is-invalid');
-          }
-          else {
-            check_vault();
-          }
-        }
-        else {
-          document.getElementById('password_vault2').disabled = true;
-          document.getElementById('password_vault2').value = '';
-          document.getElementById('password_vault2').classList.remove('is-valid');
-          document.getElementById('password_vault2').classList.remove('is-invalid');
-        }
-      };
-
-      document.getElementById('password_vault2').onkeyup = function(e) {
-        check_vault();
-      };
-
-      document.getElementById('password_open1').onkeyup = function(e) {
-        if (document.getElementById('password_open1').value.match(/\S/)) {
-          if (document.getElementById('password_open2').disabled == true) {
-            document.getElementById('password_open2').disabled = false;
-            document.getElementById('password_open2').classList.add('is-invalid');
-            document.getElementById('encrypt_dt').disabled = false;
-          }
-          else {
-            check_open();
-          }
-        }
-        else {
-          document.getElementById('password_open2').disabled = true;
-          document.getElementById('password_open2').value = '';
-          document.getElementById('password_open2').classList.remove('is-valid');
-          document.getElementById('password_open2').classList.remove('is-invalid');
-          document.getElementById('encrypt_dt').disabled = true;
-          document.getElementById('encrypt_dt').checked = false;
-        }
-      };
-
-      document.getElementById('password_open2').onkeyup = function(e) {
-        check_open();
-      };
-
-      function check_modify() {
-        if (document.getElementById('password_modify1').value == document.getElementById('password_modify2').value) {
-          document.getElementById('password_modify2').classList.remove('is-invalid');
-          document.getElementById('password_modify2').classList.add('is-valid');
-        }
-        else {
-          document.getElementById('password_modify2').classList.remove('is-valid');
-          document.getElementById('password_modify2').classList.add('is-invalid');
-        }
-      }
-
-      document.getElementById('password_modify1').onkeyup = function(e) {
-        if (document.getElementById('password_modify1').value.match(/\S/)) {
-          if (document.getElementById('password_modify2').disabled == true) {
-            document.getElementById('password_modify2').disabled = false;
-            document.getElementById('password_modify2').classList.add('is-invalid');
-          }
-          else {
-            check_modify();
-          }
-        }
-        else {
-          document.getElementById('password_modify2').disabled = true;
-          document.getElementById('password_modify2').value = '';
-          document.getElementById('password_modify2').classList.remove('is-valid');
-          document.getElementById('password_modify2').classList.remove('is-invalid');
-        }
-      };
-
-      document.getElementById('password_modify2').onkeyup = function(e) {
-        check_modify();
-      };
-
-      document.querySelectorAll('.modal').forEach(function(elem, i) {
-        elem.onkeydown = function(e) {
-          if (e.keyCode === 9) {
-            var focusable = elem.querySelectorAll('input,select,textarea,button');
-            if (focusable.length) {
-              var first = focusable[0];
-              var last = focusable[focusable.length - 1];
-
-              if ((e.target === first) && e.shiftKey) {
-                last.focus();
-                e.preventDefault();
-              }
-              else if ((e.target === last) && !e.shiftKey) {
-                first.focus();
-                e.preventDefault();
-              }
-            }
-          }
-        };
-      });
-
-      if (window.location.pathname.startsWith('/dt/') && (window.location.pathname.length > 4)) {
-        var e = window.location.pathname.substr(1).split('/');
-        qs['dt'] = decodeURIComponent(e[1]);
-
-        if (e.length > 2) {
-          qs['ds'] = decodeURIComponent(e[2]);
-        }
-      }
-
-      if (window.location.search.length > 1) {
-        var v = window.location.search.substr(1).split('&');
-
-        for (var i = 0; i < v.length; i++) {
-          var p = v[i].split('=');
-
-          if (!qs.hasOwnProperty(p[0].toLowerCase())) {
-            qs[p[0].toLowerCase()] = decodeURIComponent(p.length > 1 ? p[1] : '');
-          }
-        }
-      }
-
-      if (qs.hasOwnProperty('dt')) {
-        if (document.getElementById('get_link').value != 'false') {
-          try_to_load();
-
-          document.getElementById('lbuttons').classList.remove('d-none');
-
-          if (fe != window.cmData) {
-            onDataBlur();
-          }
-        }
-        else {
-          set_status("darkred", "HTTP ERROR 503", "Service Unavailable");
-          reset_location('');
-          document.getElementById('buttons').classList.remove('d-none');
-          loaded = true;
-        }
-      }
-      else {
-        reset_location('');
-        document.getElementById('buttons').classList.remove('d-none');
-        document.getElementById('stemplates').style.visibility = 'hidden';
-        document.getElementById('template_info').style.visibility = 'visible';
-
-        if (document.getElementById('get_link').value != 'false') {
-          document.getElementById('lbuttons').classList.remove('d-none');
-        }
-        loaded = true;
-      }
-      rebuild_datasets();
-    }
-    catch (e) {
-      if (e.stack.includes(e.name)) {
-        document.write('<pre>' + quote(e.stack) + '</pre>');
-      }
-      else {
-        document.write('<pre>' + quote(e.name) + ': ' + quote(e.message) + '<br />' + quote(e.stack) + '</pre>');
-      }
-    }
-  };
-
   function remove_info() {
     document.getElementById('template_info').classList.add('fade-out');
     document.getElementById('template_info').style.zIndex = -1000;
     document.getElementById('stemplates').style.visibility = 'visible';
+  }
+
+  function ondrag_vsplit() {
+    remove_info();
+    if (global_visible && (xsplit != null)) {
+      xsplit.setSizes([50, 50]);
+    }
+  }
+
+  function ondrag_hsplit() {
+    remove_info();
   }
 
   function set_wait() {
@@ -2634,4 +1708,997 @@ function getStatusText(code) {
       }
     };
   }
+
+  function cmOutputMode() {
+    return {
+      startState: function() {
+        return { 'comment': false, 'type': 0, 'output': 0 }
+      },
+      token: function(stream, state) {
+        if (stream.match(/{#/)) {
+          state.comment = true;
+          return null;
+        }
+        else if (stream.match(/#}/)) {
+          state.comment = false;
+          return null;
+        }
+        if (!state.comment) {
+          if (stream.match(/<(?=output(?::\S+)? [^><]+>)/i)) {
+            state.type = 1;
+            state.output = 1;
+            return "jfx-output-left";
+          }
+          else if (stream.match(/<(?=\/output *(?:\\n *)?>)/i)) {
+            state.type = 2;
+            state.output = 1;
+            return "jfx-output-left";
+          }
+          else if (state.type > 0) {
+            if ((state.type == 1) && stream.match(/>(?=\[-?[0-9]+\])/)) {
+              state.output = 10000;
+              return "jfx-output";
+            }
+            else if (stream.match(/>/)) {
+              state.type = state.output = 0;
+              return "jfx-output-right";
+            }
+            else if ((state.output >= 10000) && stream.match(/]/)) {
+              state.type = state.output = 0;
+              return "jfx-output-right";
+            }
+            else if ((state.output == 7) && stream.match(/:(?:html|markdown|md) /)) {
+              return "jfx-output-tag";
+            }
+            else if (stream.match(/./)) {
+              return (state.output++ > 10000) ? "jfx-output-number" : "jfx-output";
+            }
+          }
+        }
+        stream.next();
+      }
+    };
+  }
+
+  function check_open() {
+    if (document.getElementById('password_open1').value.match(/\S/)) {
+      document.getElementById('encrypt_dt').disabled = false;
+    }
+    else {
+      document.getElementById('encrypt_dt').disabled = true;
+    }
+    if (document.getElementById('password_open1').value == document.getElementById('password_open2').value) {
+      document.getElementById('password_open2').classList.remove('is-invalid');
+      document.getElementById('password_open2').classList.add('is-valid');
+    }
+    else {
+      document.getElementById('password_open2').classList.remove('is-valid');
+      document.getElementById('password_open2').classList.add('is-invalid');
+    }
+  };
+
+  function check_vault() {
+    if (document.getElementById('password_vault1').value == document.getElementById('password_vault2').value) {
+      document.getElementById('password_vault2').classList.remove('is-invalid');
+      document.getElementById('password_vault2').classList.add('is-valid');
+    }
+    else {
+      document.getElementById('password_vault2').classList.remove('is-valid');
+      document.getElementById('password_vault2').classList.add('is-invalid');
+    }
+  };
+
+  function check_modify() {
+    if (document.getElementById('password_modify1').value == document.getElementById('password_modify2').value) {
+      document.getElementById('password_modify2').classList.remove('is-invalid');
+      document.getElementById('password_modify2').classList.add('is-valid');
+    }
+    else {
+      document.getElementById('password_modify2').classList.remove('is-valid');
+      document.getElementById('password_modify2').classList.add('is-invalid');
+    }
+  }
+
+  window.onload = function() {
+    try {
+      dayjs.extend(window.dayjs_plugin_relativeTime);
+
+      if (!window.location.pathname.startsWith('/dt/')) {
+        var xHR = new XMLHttpRequest();
+        xHR.open("GET", "/jinjafx.html" + window.location.search, true);
+        xHR.send(null);
+      }
+
+      document.getElementById('delete_ds').onclick = function() { _jinjafx('delete_dataset'); };
+      document.getElementById('add_ds').onclick = function() { _jinjafx('add_dataset'); };
+      document.getElementById('delete_t').onclick = function() { _jinjafx('delete_template'); };
+      document.getElementById('add_t').onclick = function() { _jinjafx('add_template'); };
+      document.getElementById('get').onclick = function() { _jinjafx('get_link'); };
+      document.getElementById('get2').onclick = function() { _jinjafx('get_link'); };
+      document.getElementById('update').onclick = function() { _jinjafx('update_link'); };
+      document.getElementById('protect').onclick = function() { _jinjafx('protect'); };
+      document.getElementById('rename').onclick = function() { _jinjafx('rename'); };
+      document.getElementById('delete').onclick = function() { _jinjafx('delete'); };
+
+      document.getElementById('fullscreen_t').onclick = function() {
+        if (cmTemplate.getOption("fullScreen")) {
+          document.getElementById('min').classList.add('d-none');
+          cmTemplate.setOption("fullScreen", false);
+          document.getElementById('stemplates').style.position = 'absolute';
+          document.getElementById('max').classList.remove('d-none');
+          cmTemplate.focus();
+        }
+        else {
+          if (tinfo) {
+            remove_info();
+            tinfo = false;
+          }
+          document.getElementById('max').classList.add('d-none');
+          document.getElementById('stemplates').style.position = 'fixed';
+          cmTemplate.setOption("fullScreen", true);
+          document.getElementById('min').classList.remove('d-none');
+          cmTemplate.focus();
+        }
+      };
+
+      document.getElementById("vault-password").addEventListener('change', function (e) {
+        if (dt_id != '') {
+          if (document.getElementById('vault-password').value.trim() != '') {
+            localStorage.setItem('vault_' + dt_id, document.getElementById('vault-password').value);
+          }
+          else {
+            localStorage.removeItem('vault_' + dt_id);
+          }
+        }
+      });
+
+      if (window.showOpenFilePicker) {
+        document.getElementById('import').onclick = async() => {
+          clear_status();
+          fe.focus();
+
+          if ((!dirty) || (confirm("Are You Sure?") === true)) {
+            const [h] = await window.showOpenFilePicker({
+              types: [{
+                description: 'JinjaFx DataTemplates',
+                accept: { 'text/plain': ['.txt', '.dt'] }
+              }]
+            });
+
+            const fh = await h.getFile();
+            const contents = await fh.text();
+
+            if (contents.replace(/\r/g, '').indexOf('---\ndt:\n') > -1) {
+              var obj = jsyaml.load(contents, jsyaml_schema);
+              if (obj != null) {
+                pending_dt = obj['dt'];
+                global_visible = true;
+                data_visible = true;
+                template_visible = true;
+                document.getElementById("vault-password").value = '';
+                apply_dt(false);
+                return true;
+              }
+            }
+            set_status("darkred", "ERROR", "Invalid DataTemplate");
+          }
+        };
+      }
+      else {
+        document.getElementById('import').onclick = function() {
+          clear_status();
+          fe.focus();
+
+          if ((!dirty) || (confirm("Are You Sure?") === true)) {
+            document.getElementById('import_file').click();
+          }
+        };
+
+        document.getElementById('import_file').addEventListener('change', function(e1) {
+          var r = new FileReader();
+          r.onload = function(e2) {
+            if (e2.target.result.replace(/\r/g, '').indexOf('---\ndt:\n') > -1) {
+              var obj = jsyaml.load(e2.target.result, jsyaml_schema);
+              if (obj != null) {
+                pending_dt = obj['dt'];
+                global_visible = true;
+                data_visible = true;
+                template_visible = true;
+                document.getElementById("vault-password").value = '';
+                apply_dt(false);
+                return true;
+              }
+            }
+            set_status("darkred", "ERROR", "Invalid DataTemplate");
+          };
+          r.readAsText(e1.target.files[0]);
+        }, false);
+      }
+
+      document.getElementById('export').onclick = function() { _jinjafx('export'); };
+      document.getElementById('generate').onclick = function() { _jinjafx('generate'); };
+      document.getElementById('encrypt').onclick = function() {
+        clear_status();
+        new bootstrap.Modal(document.getElementById('vault_encrypt'), {
+          keyboard: false
+        }).show();
+      };
+
+      document.getElementById('header').onclick = onDataBlur;
+      document.getElementById('footer').onclick = onDataBlur;
+      document.getElementById('template_info').onclick = onDataBlur;
+
+      document.getElementById("csv").onclick = function() {
+        window.cmData.getWrapperElement().style.display = 'block';
+        document.getElementById("csv").style.display = 'none';
+        window.cmData.refresh();
+        window.cmData.focus();
+
+        if (cDataPos != null) {
+          window.cmData.setSelection(cDataPos[0], cDataPos[1]);
+          window.cmData.scrollIntoView({from: cDataPos[0], to: cDataPos[1]}, 20);
+          cDataPos = null;
+        }
+        csv_on = false;
+      };
+
+      document.getElementById('jinjafx_input').addEventListener('shown.bs.modal', function (e) {
+        var focusable = document.getElementById('jinjafx_input_form').querySelectorAll('input,select,textarea');
+        if (focusable.length) {
+          focusable[0].focus();
+        }
+      });
+
+      document.getElementById('rename_dt').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById('link_name').select();
+      });
+
+      document.getElementById('link_name').onkeyup = function(e) {
+        if (e.which == 13) {
+          document.getElementById('ml-link-ok').click();
+        }
+      };
+
+      document.getElementById('ml-link-ok').onclick = function() {
+        var newlink = document.getElementById('link_name').value;
+
+        if (newlink !== dt_id) {
+          if (newlink.match(/^[A-Za-z0-9_-]{1,24}$/)) {
+            set_wait();
+            update_link(dt_id, false, newlink);
+          } 
+          else {
+            set_status('darkred', 'ERROR', 'Invalid Link Name');
+          }
+        }
+        else {
+          set_status('#e64c00', 'OK', 'No Change Detected');
+        }
+      };
+
+      document.getElementById('ml-input-reset').onclick = function(e) {
+        document.getElementById('jinjafx_input_form').innerHTML = r_input_form;
+
+        if (input_script !== null) {
+          var script = document.createElement('script');
+          script.innerHTML = input_script;
+          document.getElementById('jinjafx_input').appendChild(script);
+        }
+
+        var focusable = document.getElementById('jinjafx_input_form').querySelectorAll('input,select,textarea');
+        if (focusable.length) {
+          focusable[0].focus();
+        }
+      };
+
+      document.getElementById('ml-input-ok').onclick = function(e) {
+        if (document.getElementById('input_form').checkValidity() !== false) {
+          e.preventDefault();
+          jinput.hide();
+
+          var vars = {};
+          document.getElementById('input_form').querySelectorAll('input,select,textarea').forEach(function(e, i) {
+            if (e.getAttribute('data-var') != null) {
+              if (e.dataset.var.match(/\S/)) {
+                var v = e.value;
+                if ((e.tagName == 'INPUT') && ((e.type == 'checkbox') || (e.type == 'radio'))) {
+                  v = e.checked;
+                }
+                else if (e.tagName == 'SELECT') {
+                  var options = [];
+                  for (var i = 0; i < e.options.length; i++) {
+                    if (e.options[i].selected) {
+                      options.push(e.options[i].value || e.options[i].text);
+                    }
+                  }
+                  if (options.length) {
+                    if (vars.hasOwnProperty(e.dataset.var)) {
+                      vars[e.dataset.var] = vars[e.dataset.var].concat(options);
+                    }
+                    else {
+                      vars[e.dataset.var] = options;
+                    }
+                  }
+                }
+                else {
+                  if (e.tagName == 'TEXTAREA') {
+                    v = v.split(/\r?\n/g).join('\\n');
+                  }
+                  if (vars.hasOwnProperty(e.dataset.var)) {
+                    vars[e.dataset.var].push(v);
+                  }
+                  else {
+                    vars[e.dataset.var] = [v];
+                  }
+                }
+              }
+            }
+          });
+
+          var vars_yml = 'jinjafx_input:\r\n';
+          Object.keys(vars).forEach(function(v) {
+            if (Array.isArray(vars[v])) {
+              for (i = 0; i < vars[v].length; i++) {
+                if (typeof vars[v][i] !== "boolean") {
+                  vars[v][i] = '"' + vars[v][i].replace(/"/g, '\\x22') + '"';
+                }
+              }
+              if (vars[v].length > 1) {
+                vars_yml += '  ' + v + ': [' + vars[v].join(', ') + ']\r\n';
+              }
+              else {
+                vars_yml += '  ' + v + ': ' + vars[v][0] + '\r\n';
+              }
+            }
+            else {
+              vars_yml += '  ' + v + ': ' + vars[v] + '\r\n';
+            }
+          });
+          dt.vars += '\r\n' + vars_yml;
+          jinjafx_generate();
+        }
+      };
+
+      document.getElementById('jinjafx_input').addEventListener('hidden.bs.modal', function (e) {
+        fe.focus();
+      });
+
+      document.getElementById('vault_encrypt').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById("vault_string").focus();
+      });
+
+      document.getElementById('vault_string').onkeyup = function(e) {
+        if (e.which == 13) {
+          document.getElementById('ml-vault-encrypt-ok').click();
+        }
+      };
+
+      document.getElementById('vault_encrypt').addEventListener('hidden.bs.modal', function (e) {
+        clear_status();
+        document.getElementById("vault_string").value = '';
+        if (document.getElementById("password_vault1").value != document.getElementById("password_vault2").value) {
+          document.getElementById("password_vault1").value = '';
+          document.getElementById("password_vault2").value = '';
+          document.getElementById('password_vault2').classList.remove('is-invalid');
+          document.getElementById('password_vault2').classList.remove('is-valid');
+          document.getElementById("password_vault2").disabled = true;
+        }
+        fe.focus();
+      });
+
+      document.getElementById('protect_dt').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById("password_open1").focus();
+      });
+
+      document.getElementById('vault_output').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById("vault_text").focus();
+        document.getElementById("vault_text").select();
+      });
+
+      document.getElementById('vault_output').addEventListener('hidden.bs.modal', function (e) {
+        fe.focus();
+      });
+
+      document.getElementById('ml-vault-encrypt-ok').onclick = function() {
+        clear_status();
+        if (document.getElementById('vault_string').value.match(/\S/)) {
+          if (document.getElementById('password_vault1').value.match(/\S/)) {
+            if (document.getElementById('password_vault1').value == document.getElementById('password_vault2').value) {
+              bootstrap.Modal.getOrCreateInstance(document.getElementById('vault_encrypt')).hide()
+
+              ansible_vault_encrypt(document.getElementById('vault_string').value, document.getElementById('password_vault1').value).then(function(x) {
+                document.getElementById('vault_text').value = x;
+              });
+
+              new bootstrap.Modal(document.getElementById('vault_output'), {
+                keyboard: false
+              }).show();
+            }
+            else {
+              set_status("darkred", "ERROR", "Password Verification Failed");
+              document.getElementById('password_vault2').focus();
+              return false;
+            }
+          }
+          else {
+            set_status("darkred", "ERROR", "Password is Required");
+            document.getElementById('password_vault1').focus();
+            return false;
+          }
+        }
+        else {
+          set_status("darkred", "ERROR", "Nothing to Encrypt");
+          document.getElementById('vault_string').focus();
+          return false;
+        }
+      };
+
+      document.getElementById('ml-protect-dt-ok').onclick = function() {
+        dt_opassword = null;
+        dt_mpassword = null;
+        dt_encrypted = false;
+
+        if (document.getElementById('password_open1').value.match(/\S/)) {
+          if (document.getElementById('password_open1').value == document.getElementById('password_open2').value) {
+            dt_opassword = document.getElementById('password_open2').value;
+            dt_encrypted = document.getElementById('encrypt_dt').checked;
+          }
+          else {
+            set_status("darkred", "ERROR", "Password Verification Failed");
+            return false;
+          }
+        }
+
+        if (document.getElementById('password_modify1').value.match(/\S/)) {
+          if (document.getElementById('password_modify1').value == document.getElementById('password_modify2').value) {
+            dt_mpassword = document.getElementById('password_modify2').value;
+          }
+          else {
+            set_status("darkred", "ERROR", "Password Verification Failed");
+            dt_opassword = null;
+            return false;
+          }
+        }
+
+        if ((dt_opassword != null) || (dt_mpassword != null)) {
+          if (dt_opassword === dt_mpassword) {
+            dt_mpassword = null;
+          }
+          dt_protected = true;
+          document.getElementById('protect_text').innerHTML = 'Update Protection';
+          window.addEventListener('beforeunload', onBeforeUnload);
+          document.title = 'JinjaFx [unsaved]';
+          dirty = true;
+          set_status("green", "OK", "Protection Set - Update Required", 10000);
+          dt_password = null;
+        }
+        else if (dt_protected) {
+          document.getElementById('protect_text').innerHTML = 'Protect Link';
+          window.addEventListener('beforeunload', onBeforeUnload);
+          document.title = 'JinjaFx [unsaved]';
+          dirty = true;
+          set_status("green", "OK", "Protection Removed - Update Required", 10000);
+          dt_protected = false;
+          dt_password = null;
+        }
+        else {
+          set_status("darkred", "ERROR", "Invalid Password");
+        }
+      };
+
+      document.getElementById('protect_dt').addEventListener('hidden.bs.modal', function (e) {
+        document.getElementById("password_open1").value = '';
+        document.getElementById("password_open2").value = '';
+        document.getElementById("password_open2").disabled = true;
+        document.getElementById("password_modify1").value = '';
+        document.getElementById("password_modify2").value = '';
+        document.getElementById("password_modify2").disabled = true;
+        document.getElementById('encrypt_dt').disabled = true;
+        document.getElementById('encrypt_dt').checked = false;
+        fe.focus();
+      });
+
+      document.getElementById('protect_input').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById("in_protect").focus();
+        protect_ok = false;
+      });
+
+      document.getElementById('ml-protect-ok').onclick = function() {
+        protect_ok = true;
+      };
+
+      document.getElementById('in_protect').onkeyup = function(e) {
+        if (e.which == 13) {
+          document.getElementById('ml-protect-ok').click();
+        }
+      };
+
+      document.getElementById('protect_input').addEventListener('hidden.bs.modal', function (e) {
+        if (protect_ok == true) {
+          dt_password = document.getElementById("in_protect").value;
+          if (dt_password.match(/\S/)) {
+            if (protect_action == 1) {
+              try_to_load();
+            }
+            else {
+              update_link(dt_id, delete_pending, rename_pending);
+            }
+          }
+          else {
+            if (protect_action == 1) {
+              reset_location('');
+              dt_password = null;
+            }
+            loaded = true;
+            document.getElementById('lbuttons').classList.remove('d-none');
+            document.getElementById('buttons').classList.remove('d-none');
+            set_status("darkred", "ERROR", "Invalid Password");
+          }
+        }
+        else {
+          if (protect_action == 1) {
+            reset_location('');
+            document.getElementById('lbuttons').classList.remove('d-none');
+            document.getElementById('buttons').classList.remove('d-none');
+            dt_password = null;
+            loaded = true;
+          }
+          else {
+            set_status("#e64c00", "OK", "Link Not Updated");
+          }
+        }
+        document.getElementById("in_protect").value = '';
+        clear_wait();
+      });
+
+      document.getElementById('dataset_input').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById("ds_name").focus();
+      });
+
+      document.getElementById('template_input').addEventListener('shown.bs.modal', function (e) {
+        document.getElementById("t_name").focus();
+      });
+
+      document.getElementById('ml-dataset-ok').onclick = function() {
+        var new_ds = document.getElementById("ds_name").value;
+
+        if (new_ds.match(/^[A-Z][A-Z0-9_ -]*$/i)) {
+          var existing = '';
+          for (var p in datasets) {
+            if (datasets.hasOwnProperty(p)) {
+              if (new_ds.toLowerCase() === p.toLowerCase()) {
+                existing = p;
+                break;
+              }
+            }
+          }
+          if (existing == '') {
+            datasets[new_ds] = [CodeMirror.Doc('', 'data'), CodeMirror.Doc('', 'yaml')];
+            rebuild_datasets();
+            switch_dataset(new_ds, true, true);
+          }
+          else {
+            switch_dataset(existing, true, false);
+          }
+        }
+        else {
+          set_status("darkred", "ERROR", "Invalid Data Set Name");
+        }
+      };
+
+      document.getElementById('ml-template-ok').onclick = function() {
+        var new_t = document.getElementById("t_name").value;
+
+        if (new_t.match(/^[A-Z][A-Z0-9_ \/.-]*$/i)) {
+          var existing = '';
+          for (var p in templates) {
+            if (templates.hasOwnProperty(p)) {
+              if (new_t.toLowerCase() === p.toLowerCase()) {
+                existing = p;
+                break;
+              }
+            }
+          }
+          if (existing == '') {
+            templates[new_t] = CodeMirror.Doc('', 'template');
+            rebuild_templates();
+            switch_template(new_t, true, true);
+          }
+          else {
+            switch_template(existing, true, true);
+          }
+        }
+        else {
+          set_status("darkred", "ERROR", "Invalid Template Name");
+        }
+      };
+
+      document.getElementById('ds_name').onkeyup = function(e) {
+        if (e.which == 13) {
+          document.getElementById('ml-dataset-ok').click();
+        }
+      };
+
+      document.getElementById('t_name').onkeyup = function(e) {
+        if (e.which == 13) {
+          document.getElementById('ml-template-ok').click();
+        }
+      };
+
+      document.getElementById('password_vault1').onkeyup = function(e) {
+        if (document.getElementById('password_vault1').value.match(/\S/)) {
+          if (document.getElementById('password_vault2').disabled == true) {
+            document.getElementById('password_vault2').disabled = false;
+            document.getElementById('password_vault2').classList.add('is-invalid');
+          }
+          else {
+            check_vault();
+          }
+        }
+        else {
+          document.getElementById('password_vault2').disabled = true;
+          document.getElementById('password_vault2').value = '';
+          document.getElementById('password_vault2').classList.remove('is-valid');
+          document.getElementById('password_vault2').classList.remove('is-invalid');
+        }
+      };
+
+      document.getElementById('password_vault2').onkeyup = function(e) {
+        check_vault();
+      };
+
+      document.getElementById('password_open1').onkeyup = function(e) {
+        if (document.getElementById('password_open1').value.match(/\S/)) {
+          if (document.getElementById('password_open2').disabled == true) {
+            document.getElementById('password_open2').disabled = false;
+            document.getElementById('password_open2').classList.add('is-invalid');
+            document.getElementById('encrypt_dt').disabled = false;
+          }
+          else {
+            check_open();
+          }
+        }
+        else {
+          document.getElementById('password_open2').disabled = true;
+          document.getElementById('password_open2').value = '';
+          document.getElementById('password_open2').classList.remove('is-valid');
+          document.getElementById('password_open2').classList.remove('is-invalid');
+          document.getElementById('encrypt_dt').disabled = true;
+          document.getElementById('encrypt_dt').checked = false;
+        }
+      };
+
+      document.getElementById('password_open2').onkeyup = function(e) {
+        check_open();
+      };
+
+      document.getElementById('password_modify1').onkeyup = function(e) {
+        if (document.getElementById('password_modify1').value.match(/\S/)) {
+          if (document.getElementById('password_modify2').disabled == true) {
+            document.getElementById('password_modify2').disabled = false;
+            document.getElementById('password_modify2').classList.add('is-invalid');
+          }
+          else {
+            check_modify();
+          }
+        }
+        else {
+          document.getElementById('password_modify2').disabled = true;
+          document.getElementById('password_modify2').value = '';
+          document.getElementById('password_modify2').classList.remove('is-valid');
+          document.getElementById('password_modify2').classList.remove('is-invalid');
+        }
+      };
+
+      document.getElementById('password_modify2').onkeyup = function(e) {
+        check_modify();
+      };
+
+      document.querySelectorAll('.modal').forEach(function(elem, i) {
+        elem.onkeydown = function(e) {
+          if (e.keyCode === 9) {
+            var focusable = elem.querySelectorAll('input,select,textarea,button');
+            if (focusable.length) {
+              var first = focusable[0];
+              var last = focusable[focusable.length - 1];
+
+              if ((e.target === first) && e.shiftKey) {
+                last.focus();
+                e.preventDefault();
+              }
+              else if ((e.target === last) && !e.shiftKey) {
+                first.focus();
+                e.preventDefault();
+              }
+            }
+          }
+        };
+      });
+
+      if (window.crypto.subtle) {
+        document.getElementById('encrypt').classList.remove('d-none');
+      }
+
+      var gExtraKeys = {
+        "Alt-F": "findPersistent",
+        "Ctrl-F": "findPersistent",
+        "Cmd-F": "findPersistent",
+        "F11": function(cm) {
+          if (cm === cmTemplate) {
+            document.getElementById('fullscreen_t').click();
+          }
+          else if (cm.getOption("fullScreen")) {
+            cm.setOption("fullScreen", false);
+            document.getElementById('stemplates').classList.remove('d-none');
+          }
+          else {
+            document.getElementById('stemplates').classList.add('d-none');
+            cm.setOption("fullScreen", true);
+          }
+        },
+        "Cmd-Enter": function(cm) {
+          if (cm === cmTemplate) {
+            document.getElementById('fullscreen_t').click();
+          }
+          else if (cm.getOption("fullScreen")) {
+            cm.setOption("fullScreen", false);
+            document.getElementById('stemplates').classList.remove('d-none');
+          }
+          else {
+            document.getElementById('stemplates').classList.add('d-none');
+            cm.setOption("fullScreen", true);
+          }
+        },
+        "Esc": function(cm) {
+          if (cm.getOption("fullScreen")) {
+            if (cm === cmTemplate) {
+              document.getElementById('min').classList.add('d-none');
+              cmTemplate.setOption("fullScreen", false);
+              document.getElementById('stemplates').style.position = 'absolute';
+              document.getElementById('max').classList.remove('d-none');
+            }
+            else {
+              cm.setOption("fullScreen", false);
+              document.getElementById('stemplates').classList.remove('d-none');
+            }
+          }
+        },
+        "Ctrl-S": function(cm) {
+          if (!document.getElementById('update').classList.contains('d-none')) {
+            _jinjafx('update_link');
+          }
+          else {
+            set_status("darkred", "ERROR", "No Link to Update");
+          }
+        },
+        "Cmd-S": function(cm) {
+          if (!document.getElementById('update').classList.contains('d-none')) {
+            _jinjafx('update_link');
+          }
+          else {
+            set_status("darkred", "ERROR", "No Link to Update");
+          }
+        },
+        "Ctrl-G": function(cm) {
+          _jinjafx('generate');
+        },
+        "Cmd-G": function(cm) {
+          _jinjafx('generate');
+        },
+        "Ctrl-D": false,
+        "Cmd-D": false
+      };
+
+      sobj = document.getElementById("status");
+
+      vsplit = Split(["#top", "#ctemplate"], {
+        direction: "vertical",
+        sizes: [40, 60],
+        snapOffset: 0,
+        minSize: 150,
+        onDragStart: ondrag_vsplit
+      });
+
+      hsplit = Split(["#cdata", "#cvars"], {
+        direction: "horizontal",
+        sizes: [50, 50],
+        snapOffset: 0,
+        minSize: 200,
+        onDragStart: ondrag_hsplit
+      });
+
+      CodeMirror.defineMode("data", cmDataMode);
+
+      CodeMirror.defineMode("template", function(config, parserConfig) {
+        return CodeMirror.overlayMode(CodeMirror.getMode(config, "jinja2"), cmOutputMode(), true);
+      });
+
+      CodeMirror.registerHelper("fold", "jinja2", function(cm, start) {
+        var startLine = cm.getLine(start.line);
+        var tokenStack = 1;
+
+        if ((startLine.indexOf('{#') != -1) && (startLine.indexOf('#}') == -1)) {
+          for (var ln = start.line + 1; (tokenStack > 0) && (ln <= cm.lastLine()); ln++) {
+            var theLine = cm.getLine(ln);
+
+            if (theLine.indexOf('#}') != -1) {
+              if (--tokenStack == 0) {
+                return {
+                  from: CodeMirror.Pos(start.line, startLine.indexOf('{#') + 2),
+                  to: CodeMirror.Pos(ln, theLine.indexOf('#}'))
+                };
+              }
+            }
+          }
+        }
+        else if (cm.getTokenTypeAt(CodeMirror.Pos(start.line, 0)) != 'comment') {
+          var smatch = startLine.match(/{%([+-]?[ \t]*(if|for|macro|call|filter))[ \t]+/);
+          if (smatch) {
+            var eregexp = new RegExp('{%([+-]?[ \t]*)end' + smatch[2] + '[ \t]*[+-]?%}');
+
+            if (!startLine.match(eregexp)) {
+              var sregexp = new RegExp('{%[+-]?[ \t]*' + smatch[2] + '[ \t]+');
+
+              for (var ln = start.line + 1; (tokenStack > 0) && (ln <= cm.lastLine()); ln++) {
+                if (cm.getTokenTypeAt(CodeMirror.Pos(ln, 0)) != 'comment') {
+                  var theLine = cm.getLine(ln);
+                  var sm = theLine.match(sregexp);
+                  var ematch = theLine.match(eregexp);
+
+                  if (sm && !ematch) {
+                    tokenStack += 1;
+                  }
+                  else if (!sm && ematch) {
+                    if (--tokenStack == 0) {
+                      return {
+                        from: CodeMirror.Pos(start.line, smatch.index + 2 + smatch[1].length),
+                        to: CodeMirror.Pos(ln, ematch.index + 2 + ematch[1].length)
+                      };
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        return undefined;
+      });
+
+      document.body.classList.remove('d-none');
+
+      window.cmData = CodeMirror.fromTextArea(data, {
+        tabSize: 2,
+        scrollbarStyle: "null",
+        styleSelectedText: false,
+        maxHighlightLength: 512,
+        extraKeys: gExtraKeys,
+        mode: "data",
+        viewportMargin: 80,
+        smartIndent: false
+      });
+
+      window.cmgVars = CodeMirror.fromTextArea(t_gvars, {
+        tabSize: 2,
+        scrollbarStyle: "null",
+        styleSelectedText: false,
+        maxHighlightLength: 512,
+        extraKeys: gExtraKeys,
+        mode: "yaml",
+        viewportMargin: 80,
+        smartIndent: false,
+        showTrailingSpace: true
+      });
+
+      window.cmVars = CodeMirror.fromTextArea(vars, {
+        tabSize: 2,
+        scrollbarStyle: "null",
+        styleSelectedText: false,
+        maxHighlightLength: 512,
+        extraKeys: gExtraKeys,
+        mode: "yaml",
+        viewportMargin: 80,
+        smartIndent: false,
+        showTrailingSpace: true
+      });
+
+      window.cmTemplate = CodeMirror.fromTextArea(template, {
+        lineNumbers: true,
+        tabSize: 2,
+        autofocus: true,
+        scrollbarStyle: "null",
+        styleSelectedText: false,
+        extraKeys: gExtraKeys,
+        mode: "template",
+        viewportMargin: 80,
+        smartIndent: false,
+        showTrailingSpace: true,
+        foldGutter: true,
+        foldOptions: {
+          rangeFinder: CodeMirror.helpers.fold.jinja2,
+          widget: ' \u22EF '
+        },
+        gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"]
+      });
+
+      fe = window.cmTemplate;
+      window.cmData.on("focus", function() { fe = window.cmData });
+      window.cmVars.on("focus", function() { fe = window.cmVars; onDataBlur() });
+      window.cmgVars.on("focus", function() { fe = window.cmgVars; onDataBlur() });
+      window.cmTemplate.on("focus", function() { fe = window.cmTemplate; onDataBlur() });
+
+      window.cmData.on("paste", onPaste);
+      window.cmVars.on("paste", onPaste);
+      window.cmgVars.on("paste", onPaste);
+      window.cmTemplate.on("paste", onPaste);
+
+      window.cmData.on("drop", onDrop);
+      window.cmVars.on("drop", onDrop);
+      window.cmgVars.on("drop", onDrop);
+      window.cmTemplate.on("drop", onDrop);
+
+      window.cmData.on("change", onChange);
+      window.cmVars.on("change", onChange);
+      window.cmgVars.on("change", onChange);
+      window.cmTemplate.on("change", onChange);
+
+      if (window.location.pathname.startsWith('/dt/') && (window.location.pathname.length > 4)) {
+        var e = window.location.pathname.substr(1).split('/');
+        qs['dt'] = decodeURIComponent(e[1]);
+
+        if (e.length > 2) {
+          qs['ds'] = decodeURIComponent(e[2]);
+        }
+      }
+
+      if (window.location.search.length > 1) {
+        var v = window.location.search.substr(1).split('&');
+
+        for (var i = 0; i < v.length; i++) {
+          var p = v[i].split('=');
+
+          if (!qs.hasOwnProperty(p[0].toLowerCase())) {
+            qs[p[0].toLowerCase()] = decodeURIComponent(p.length > 1 ? p[1] : '');
+          }
+        }
+      }
+
+      if (qs.hasOwnProperty('dt')) {
+        if (document.getElementById('get_link').value != 'false') {
+          try_to_load();
+
+          document.getElementById('lbuttons').classList.remove('d-none');
+
+          if (fe != window.cmData) {
+            onDataBlur();
+          }
+        }
+        else {
+          set_status("darkred", "HTTP ERROR 503", "Service Unavailable");
+          reset_location('');
+          document.getElementById('buttons').classList.remove('d-none');
+          loaded = true;
+        }
+      }
+      else {
+        reset_location('');
+        document.getElementById('buttons').classList.remove('d-none');
+        document.getElementById('stemplates').style.visibility = 'hidden';
+        document.getElementById('template_info').style.visibility = 'visible';
+
+        if (document.getElementById('get_link').value != 'false') {
+          document.getElementById('lbuttons').classList.remove('d-none');
+        }
+        loaded = true;
+      }
+      rebuild_datasets();
+    }
+    catch (e) {
+      if (e.stack.includes(e.name)) {
+        document.write('<pre>' + quote(e.stack) + '</pre>');
+      }
+      else {
+        document.write('<pre>' + quote(e.name) + ': ' + quote(e.message) + '<br />' + quote(e.stack) + '</pre>');
+      }
+    }
+  };
 })();

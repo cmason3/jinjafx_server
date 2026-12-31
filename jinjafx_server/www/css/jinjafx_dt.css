@@ -4,3 +4,9 @@ pre {
   word-break: break-all;
   display: inline;
 }
+.topright {
+  position: fixed;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
+}
