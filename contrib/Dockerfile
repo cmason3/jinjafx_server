@@ -1,7 +1,7 @@
 FROM docker.io/library/python:3.15-slim AS BUILD
 
-ARG BRANCH main
-ARG JFX_BRANCH main
+ARG BRANCH=main
+ARG JFX_BRANCH=main
 
 RUN set -eux; \
 
