@@ -1,6 +1,6 @@
 ## CHANGELOG
 
-### [27.1.0] - In Development
+### [27.1.0] - December 31, 2026
 - Lots of internal CSS and layout changes in preparation for the transition from CodeMirror 5 to CodeMirror 6
 - Fixed an issue in `split.js` where it wouldn't size panes correctly if the parent element was hidden - https://github.com/nathancahill/split/issues/798
 - Added a "Rename Link" button to allow DataTemplates to be renamed for S3 and local storage
